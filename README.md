@@ -5,19 +5,16 @@
 <img alt="GitHub Repo stars" src="https://img.shields.io/github/stars/RandomRunt/Homelab">
 </div>
 
----
 # About Me
 
 My journey into working with computers and technology started with troubleshooting home networking and hosting Minecraft servers on an old pc. That led me to learning about DNS, DHCP, IP routing, and eventually when I wanted to learn more about servers and related technologies, it led to me starting my own homelab. 
 
----
 ## Project overview
 
 This [HomeLab](https://en.wikipedia.org/wiki/Home_server) project has provided a hands on learning experience to improve my skills and gain practical knowledge through experimentation with different technologies, services and software. 
 
 ### 🚀 Project Status: **IN DEVELOPMENT**
 
----
 ## Hardware
 
 **Main Server and NAS**
@@ -55,7 +52,7 @@ This [HomeLab](https://en.wikipedia.org/wiki/Home_server) project has provided a
 - Ports: 8
 - Speed: 1 GbE
 
----
+
 ## What's running
 
 These are on the Proxmox node `pve`. TODO: which box above this is.
@@ -73,21 +70,21 @@ I've only written up the stuff that runs the network and the infra. There's othe
 | [TrueNAS Scale](services/truenas.md) | VM 105 | NAS / file storage |
 | [Docker](services/docker.md) | VM 103 | Containers that don't get their own LXC |
 
----
+
 ## Network
 
 TODO: diagram goes here.
 
 TODO: VLANs, subnets and the main firewall rules. Most of this lives in OPNsense, see [opnsense.md](services/opnsense.md).
 
----
+
 ## Storage and backups
 
 Proxmox storage on `pve` is `local`, `local-lvm` and `localnetwork`. RAID / ZFS details are in [proxmox.md](services/proxmox.md) and [truenas.md](services/truenas.md).
 
 TODO: what gets backed up, where to, how often, and the last time I actually tested a restore.
 
----
+
 ## Software and Guides
 
 
@@ -116,7 +113,7 @@ TODO: Jenkins, Telegraf and VictoriaMetrics pages still need writing.
 - Dynamic DNS
 - NUT on a Raspberry Pi to talk with UPS
 
----
+
 ## Incidents
 
 Stuff I broke and how I fixed it. Copy [the template](incidents/TEMPLATE.md) to start a new one.
