@@ -8,7 +8,7 @@ Hypervisor for everything else. Runs the LXCs and VMs.
 
 ## Hardware
 
-TODO
+See the hardware list in the [README](../README.md#hardware). TODO: which box `pve` is.
 
 ## Storage
 
@@ -22,7 +22,9 @@ RAID / ZFS layout: TODO
 
 ## Cluster and quorum
 
-TODO: single node or cluster, and how quorum is handled.
+Three node cluster on `pve1`, `pve2` and `pve3`.
+
+TODO: how `pve` fits in, and how quorum is handled.
 
 ## Things that have gone wrong
 
