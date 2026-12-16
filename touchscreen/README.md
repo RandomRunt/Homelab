@@ -44,7 +44,7 @@ window.TOUCHSCREEN_LOCAL = {
 - Add another block to `apps` in `config.js` to get another button.
 - `clock24h` switches between 18:30 and 6:30 pm.
 
-Tap **Reload** or restart the kiosk after editing. There is nothing to rebuild.
+Restart the kiosk after editing (`systemctl restart touchscreen-kiosk` on the host), or refresh the page in a normal browser. There is nothing to rebuild.
 
 ## Language
 
@@ -181,7 +181,7 @@ libinput list-devices | grep -i -B2 -A6 touch
 
 | Task | Where | Command |
 |---|---|---|
-| Update the page to the latest version | Docker VM | `git -C ~/homelab pull`, then tap **Reload** or restart the kiosk |
+| Update the page to the latest version | Docker VM | `git -C ~/homelab pull`, then restart the kiosk |
 | See the web server's log | Docker VM | `docker logs touchscreen` |
 | Restart the kiosk | Proxmox host | `systemctl restart touchscreen-kiosk` |
 | See why the kiosk did not start | Proxmox host | `journalctl -u touchscreen-kiosk -b` |
