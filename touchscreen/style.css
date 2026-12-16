@@ -332,8 +332,69 @@ svg {
   background: #7db6f4;
 }
 
+/* ---------- Full-screen message ---------- */
+
+.greeting {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5rem;
+  padding: 4rem;
+  text-align: center;
+  overflow: hidden;
+}
+
+.greeting-icon svg {
+  width: 11rem;
+  height: 11rem;
+  color: var(--warn);
+}
+
+.greeting h1 {
+  margin: 0;
+  font-size: 6rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.greeting .button {
+  margin-top: 1.5rem;
+}
+
+.greeting > :not(.confetti) {
+  position: relative;
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.confetti span {
+  position: absolute;
+  top: -2rem;
+  width: 0.75rem;
+  height: 1.25rem;
+  border-radius: 0.125rem;
+  animation: confetti-fall linear infinite;
+}
+
+@keyframes confetti-fall {
+  to {
+    transform: translateY(72rem) rotate(540deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+
+  .confetti {
+    display: none;
   }
 }
