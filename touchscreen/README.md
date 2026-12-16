@@ -15,24 +15,36 @@ It is plain HTML, CSS and JavaScript. There is no build step and nothing to inst
 
 ## Settings
 
-Everything you would want to change is in [`config.js`](config.js):
+There are two settings files:
 
-```js
-{
-  id: "jellyfin",
-  name: "Jellyfin",
-  description: "Films and TV",
-  icon: "film",
-  url: "http://192.168.1.20:8096",
-}
+| File | What goes in it | In git? |
+|---|---|---|
+| [`config.js`](config.js) | The list of buttons, their names and icons, default language and clock format | Yes |
+| `config.local.js` | Your own network's addresses | No, it stays on your machine |
+
+Create your local file from the example and put your addresses in it:
+
+```sh
+cp config.local.example.js config.local.js
+nano config.local.js
 ```
 
-- Set `url` for Home Assistant and Jellyfin to the addresses you use on the LAN. The defaults (`homeassistant.local:8123`, `jellyfin.local:8096`) are guesses. IP addresses are the safer choice, because `.local` names only resolve if the kiosk machine has mDNS (Avahi) set up.
-- An app with `url: null` shows as "Coming soon". When the music library exists (Navidrome, Jellyfin's music view, anything with a web UI), put its address there and the button starts working.
-- Add another block to `apps` to get another button.
+```js
+window.TOUCHSCREEN_LOCAL = {
+  urls: {
+    homeassistant: "http://192.168.1.22:8123",
+    jellyfin: "http://192.168.1.24:8096",
+  },
+};
+```
+
+- Each line under `urls` is an app's `id` from `config.js` and the address you use for it on the LAN. Use IP addresses rather than `.local` names, which only resolve if the kiosk machine has mDNS (Avahi) set up.
+- Keeping addresses in `config.local.js` means `git pull` never overwrites or conflicts with them.
+- In `config.js`, an app with `url: null` shows as "Coming soon". When the music library exists (Navidrome, Jellyfin's music view, anything with a web UI), add `music: "http://..."` to your local file and the button starts working.
+- Add another block to `apps` in `config.js` to get another button.
 - `clock24h` switches between 18:30 and 6:30 pm.
 
-Reload the page or restart the kiosk after editing.
+Tap **Reload** or restart the kiosk after editing. There is nothing to rebuild.
 
 ## Language
 
@@ -72,57 +84,108 @@ cd touchscreen
 python3 -m http.server 8080
 ```
 
-## Kiosk mode on the server
+## Running it on the homelab
 
-This makes the machine boot straight into the page, full screen, with no desktop. It uses [Cage](https://github.com/cage-kiosk/cage), a tiny compositor that runs exactly one app, and Chromium. The steps are for Debian, which is what Proxmox is built on.
+The setup has two halves, on two machines:
 
-> These steps have not been run on the real hardware yet. The page itself was tested in Chromium at 1920x1080.
+```
+ Docker VM                               Proxmox host (the screen plugs in here)
+ ┌──────────────────────────┐            ┌──────────────────────────────┐
+ │ nginx container          │   http     │ Cage + Chromium, full screen │
+ │ serves this folder :8080 │ ─────────> │ shows http://docker-vm:8080  │
+ └──────────────────────────┘            └──────────────────────────────┘
+```
 
-Which machine: it has to be the one the screen's cable is plugged into. If that is a Proxmox host, this installs a browser on the hypervisor itself. That works and is the simplest route. The cleaner alternative is a small VM with the GPU passed through, which is a lot more setup.
+- **The page is served from Docker**, like any other service. This folder is mounted into a small nginx container, so updating is `git pull`.
+- **The screen is driven by the Proxmox host**, because a display needs the machine its cable is plugged into. A container or an ordinary VM has no screen. The host gets only three packages: [Cage](https://github.com/cage-kiosk/cage) (a tiny compositor that runs exactly one app), Chromium, and a font for Chinese text. No desktop, and no copy of this repo.
 
-1. Check the screen and touch are seen. The display should light up with the boot console. For touch, the USB-C cable has to carry USB data as well as video (most portable touchscreens do this over one cable, some need a second USB cable).
+> The page and the nginx setup were tested in Chromium at 1920x1080. The kiosk service has not been run on the real hardware yet.
+
+### Part 1: serve the page (on the Docker VM)
+
+1. Get the repo and create your local settings (see [Settings](#settings)):
 
    ```sh
-   apt install libinput-tools
-   libinput list-devices | grep -i -B2 -A6 touch
+   git clone https://github.com/RandomRunt/Homelab.git ~/homelab
+   cd ~/homelab/touchscreen
+   cp config.local.example.js config.local.js
+   nano config.local.js
    ```
 
-2. Install the pieces and create a user that only runs the kiosk (`fonts-noto-cjk` is what makes the Chinese text show):
+2. Start the container:
 
    ```sh
-   apt install cage chromium fonts-noto-cjk
+   docker compose up -d
+   ```
+
+   It serves on port 8080. If something else on the VM already uses 8080, pick another port first with `echo "TOUCHSCREEN_PORT=8090" > .env`.
+
+3. Check it from any computer on the LAN: open `http://<docker VM address>:8080`. You should see the home screen, and both tiles should say **Ready**.
+
+### Part 2: show it on the screen (on the Proxmox host)
+
+Run these as root on the host the screen is plugged into.
+
+1. Check the host can see the screen. One of the outputs should say `connected`:
+
+   ```sh
+   grep . /sys/class/drm/card*-*/status
+   ```
+
+   If the list is empty, or the graphics card is passed through to a VM, the host cannot draw on the screen and these steps will not work as they are.
+
+2. Install the pieces. **Read apt's summary before saying yes.** It should only list new packages. If it offers to *remove* anything, especially `proxmox-ve`, answer no and stop.
+
+   ```sh
+   apt update
+   apt install cage chromium fonts-noto-cjk curl
+   ```
+
+3. Create a user that only runs the kiosk, so the browser never runs as root:
+
+   ```sh
    useradd -m -G video,input,render kiosk
    ```
 
-3. Put this repo where the service expects it:
+4. Install the start script and the service, and tell it where the page is:
 
    ```sh
-   git clone https://github.com/RandomRunt/Homelab.git /opt/homelab
+   BASE=https://raw.githubusercontent.com/RandomRunt/Homelab/main/touchscreen/kiosk
+   curl -fsSL $BASE/kiosk.sh -o /usr/local/bin/touchscreen-kiosk
+   chmod +x /usr/local/bin/touchscreen-kiosk
+   curl -fsSL $BASE/touchscreen-kiosk.service -o /etc/systemd/system/touchscreen-kiosk.service
+   echo 'TOUCHSCREEN_URL=http://<docker VM address>:8080' > /etc/default/touchscreen-kiosk
    ```
 
-   Edit `/opt/homelab/touchscreen/config.js` with your addresses.
-
-4. Install and start the service:
+5. Start it, now and on every boot:
 
    ```sh
-   cp /opt/homelab/touchscreen/kiosk/touchscreen-kiosk.service /etc/systemd/system/
    systemctl daemon-reload
-   systemctl set-default graphical.target
-   systemctl enable --now touchscreen-kiosk.service
+   systemctl enable --now touchscreen-kiosk
    ```
 
-The page should appear within a few seconds, and again after every reboot.
+The page should appear within a few seconds. After a reboot the screen stays black until the Docker VM has started and the page answers, then it appears by itself.
 
-Useful afterwards:
+What this changes on the host: the three packages, the `kiosk` user, the three files from step 4, and the first text console (tty1), which the kiosk takes over. With a keyboard plugged in, Ctrl+Alt+F2 still gives a login prompt, and SSH and the Proxmox web interface are not affected. To undo all of it: `systemctl disable --now touchscreen-kiosk`, and the login prompt returns to the screen.
 
-| Task | Command |
-|---|---|
-| Restart the kiosk after changing settings | `systemctl restart touchscreen-kiosk` |
-| See why it did not start | `journalctl -u touchscreen-kiosk -b` |
-| Update to the latest version | `git -C /opt/homelab pull && systemctl restart touchscreen-kiosk` |
-| Turn it off | `systemctl disable --now touchscreen-kiosk` |
+**Touch not working?** The USB-C cable has to carry USB data as well as video (most portable touchscreens do this over one cable, some need a second USB cable). Check whether the host sees a touch device:
 
-If the picture is rotated or the wrong size, install `wlr-randr` and add a line such as `wlr-randr --output DP-1 --mode 1920x1080 --transform 90` at the top of `kiosk/kiosk.sh`.
+```sh
+apt install libinput-tools
+libinput list-devices | grep -i -B2 -A6 touch
+```
+
+**Picture rotated or the wrong size?** Install `wlr-randr` and add a line such as `wlr-randr --output DP-1 --mode 1920x1080 --transform 90` near the top of `/usr/local/bin/touchscreen-kiosk`.
+
+### Useful afterwards
+
+| Task | Where | Command |
+|---|---|---|
+| Update the page to the latest version | Docker VM | `git -C ~/homelab pull`, then tap **Reload** or restart the kiosk |
+| See the web server's log | Docker VM | `docker logs touchscreen` |
+| Restart the kiosk | Proxmox host | `systemctl restart touchscreen-kiosk` |
+| See why the kiosk did not start | Proxmox host | `journalctl -u touchscreen-kiosk -b` |
+| Turn the kiosk off | Proxmox host | `systemctl disable --now touchscreen-kiosk` |
 
 ## Not done yet
 
