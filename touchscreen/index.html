@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Homelab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Language switch for the home and message screens. The app screen has one on its rail. -->
+  <button id="language" class="language" type="button"></button>
+
+  <!-- Home screen: clock and one big button per app -->
+  <main id="home" class="home">
+    <header class="home-clock" aria-live="off">
+      <div id="home-time" class="home-time"></div>
+      <div id="home-date" class="home-date"></div>
+    </header>
+    <nav id="tiles" class="tiles" aria-label="Apps"></nav>
+  </main>
+
+  <!-- Full-screen message, for buttons that have a message instead of a url -->
+  <div id="greeting" class="greeting" hidden>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+    <div id="greeting-icon" class="greeting-icon"></div>
+    <h1 id="greeting-text"></h1>
+    <button id="greeting-home" class="button" type="button">Back to home</button>
+  </div>
+
+  <!-- App screen: a rail that never moves, and the app beside it -->
+  <div id="app" class="app" hidden>
+    <nav class="rail" aria-label="Navigation">
+      <button id="rail-home" class="rail-button" type="button"></button>
+      <div id="rail-apps" class="rail-apps"></div>
+      <div class="rail-spacer"></div>
+      <button id="rail-language" class="rail-button" type="button"></button>
+      <button id="rail-reload" class="rail-button" type="button"></button>
+      <div id="rail-time" class="rail-time"></div>
+    </nav>
+    <div id="stage" class="stage">
+      <div id="notice" class="notice" hidden>
+        <h1 id="notice-title"></h1>
+        <p id="notice-text"></p>
+        <div id="notice-actions" class="notice-actions">
+          <button id="notice-retry" class="button button-primary" type="button">Try again</button>
+          <button id="notice-home" class="button" type="button">Back to home</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <!-- Optional: this network's own addresses. See config.local.example.js -->
+  <script src="config.local.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
