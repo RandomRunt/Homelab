@@ -10,6 +10,42 @@
 
   const PROBE_TIMEOUT_MS = 5000;
   const STATUS_INTERVAL_MS = 30000;
+  const LANGUAGE_KEY = "touchscreen-language";
+
+  // The launcher's own text. App names and descriptions are translated in config.js.
+  const STRINGS = {
+    en: {
+      locale: undefined, // the browser's own
+      switchTo: "中文",
+      home: "Home",
+      reload: "Reload",
+      checking: "Checking…",
+      ready: "Ready",
+      notResponding: "Not responding",
+      comingSoon: "Coming soon",
+      opening: (name) => "Opening " + name + "…",
+      cantReach: (name) => "Can’t reach " + name,
+      cantReachDetail: (url) =>
+        "Nothing answered at " + url + ". Check that it is running and on the network, then try again.",
+      tryAgain: "Try again",
+      backHome: "Back to home",
+    },
+    zh: {
+      locale: "zh-CN",
+      switchTo: "English",
+      home: "主页",
+      reload: "刷新",
+      checking: "检查中…",
+      ready: "正常",
+      notResponding: "无响应",
+      comingSoon: "即将推出",
+      opening: (name) => "正在打开 " + name + "…",
+      cantReach: (name) => "无法连接 " + name,
+      cantReachDetail: (url) => url + " 没有响应。请确认它正在运行并已连接网络，然后重试。",
+      tryAgain: "重试",
+      backHome: "返回主页",
+    },
+  };
 
   const ICONS = {
     house:
@@ -17,15 +53,17 @@
     bulb:
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 15.5a6 6 0 1 1 7 0c-.6.5-1 1.2-1 2V18h-5v-.5c0-.8-.4-1.5-1-2z"/><path d="M10 21h4"/></svg>',
     film:
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9.5 5 2.5-5 2.5z"/></svg>',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9.5 5 2.5-5 2.500z"/></svg>',
     music:
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.500V5.500l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>',
     gift:
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8"/><path d="M12 8v12"/><path d="M12 8C10.5 4.5 7 4.5 7 6.5S10 8 12 8zM12 8c1.500-3.500 5-3.500 5-1.500S14 8 12 8z"/></svg>',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8"/><path d="M12 8v12"/><path d="M12 8C10.5 4.5 7 4.5 7 6.500S10 8 12 8zM12 8c1.5-3.5 5-3.5 5-1.500S14 8 12 8z"/></svg>',
     grid:
       '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg>',
     reload:
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>',
+    globe:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.500c2.5 2.5 3.5 5.5 3.5 8.500s-1 6-3.5 8.500c-2.5-2.5-3.5-5.5-3.5-8.500s1-6 3.5-8.500z"/></svg>',
   };
 
   const $ = (id) => document.getElementById(id);
@@ -37,6 +75,7 @@
     app: $("app"),
     railHome: $("rail-home"),
     railApps: $("rail-apps"),
+    railLanguage: $("rail-language"),
     railReload: $("rail-reload"),
     railTime: $("rail-time"),
     stage: $("stage"),
@@ -51,11 +90,16 @@
     greetingText: $("greeting-text"),
     greetingHome: $("greeting-home"),
     confetti: $("confetti"),
+    language: $("language"),
   };
 
   // Per-app state: { frame, phase } where phase is "loading", "ready" or "error".
   const sessions = {};
+  // Last known reachability per app id: true, false, or missing while unknown.
+  const statuses = {};
   let currentId = null;
+  let greetingApp = null;
+  let language = loadLanguage();
 
   function icon(name) {
     return ICONS[name] || ICONS.grid;
@@ -65,18 +109,82 @@
     return apps.find((a) => a.id === id);
   }
 
+  // ---------- Language ----------
+
+  function loadLanguage() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(LANGUAGE_KEY);
+    } catch (e) {
+      // Storage can be unavailable; fall through to the default.
+    }
+    if (STRINGS[saved]) return saved;
+    return STRINGS[config.language] ? config.language : "en";
+  }
+
+  function strings() {
+    return STRINGS[language];
+  }
+
+  // Config text is either a plain string or { en: "...", zh: "..." }.
+  function localized(value) {
+    if (value && typeof value === "object") return value[language] || value.en || "";
+    return value || "";
+  }
+
+  function toggleLanguage() {
+    language = language === "en" ? "zh" : "en";
+    try {
+      localStorage.setItem(LANGUAGE_KEY, language);
+    } catch (e) {
+      // Not remembered across restarts, but the switch still works.
+    }
+    applyLanguage();
+  }
+
+  // Redraws every piece of text in the current language.
+  function applyLanguage() {
+    const s = strings();
+    document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
+
+    el.language.innerHTML = icon("globe") + "<span></span>";
+    el.language.querySelector("span").textContent = s.switchTo;
+    el.railLanguage.innerHTML = icon("globe") + "<span></span>";
+    el.railLanguage.querySelector("span").textContent = s.switchTo;
+    el.railHome.innerHTML = icon("house") + "<span></span>";
+    el.railHome.querySelector("span").textContent = s.home;
+    el.railReload.innerHTML = icon("reload") + "<span></span>";
+    el.railReload.querySelector("span").textContent = s.reload;
+    el.noticeRetry.textContent = s.tryAgain;
+    el.noticeHome.textContent = s.backHome;
+    el.greetingHome.textContent = s.backHome;
+
+    el.tiles.textContent = "";
+    el.railApps.textContent = "";
+    apps.forEach((app) => {
+      buildTile(app);
+      if (app.url) el.railApps.appendChild(buildRailButton(app));
+    });
+
+    if (greetingApp) el.greetingText.textContent = localized(greetingApp.message);
+    updateClock();
+    renderNotice();
+  }
+
   // ---------- Clock ----------
 
   function updateClock() {
     const now = new Date();
-    const time = now.toLocaleTimeString([], {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: !config.clock24h,
-    });
+    const locale = strings().locale || [];
+    // 24-hour time reads the same in both languages; 12-hour follows the language.
+    const time = config.clock24h
+      ? now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+      : now.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", hour12: true });
     el.homeTime.textContent = time;
-    el.railTime.textContent = time.replace(/\s?[ap]\.?m\.?$/i, "");
-    el.homeDate.textContent = now.toLocaleDateString([], {
+    el.railTime.textContent = config.clock24h
+      ? time
+      : now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s?[AP]M$/i, "");
+    el.homeDate.textContent = now.toLocaleDateString(locale, {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -100,15 +208,25 @@
     if (el.home.hidden) return;
     apps.forEach((app) => {
       if (!app.url) return;
-      probe(app.url).then((online) => setTileStatus(app.id, online));
+      probe(app.url).then((online) => {
+        statuses[app.id] = online;
+        renderTileStatus(app.id);
+      });
     });
   }
 
-  function setTileStatus(id, online) {
+  function renderTileStatus(id) {
     const tile = el.tiles.querySelector('[data-app="' + id + '"]');
     if (!tile) return;
-    tile.dataset.status = online ? "online" : "offline";
-    tile.querySelector(".tile-status-text").textContent = online ? "Ready" : "Not responding";
+    const text = tile.querySelector(".tile-status-text");
+    const s = strings();
+    if (statuses[id] === undefined) {
+      delete tile.dataset.status;
+      text.textContent = s.checking;
+    } else {
+      tile.dataset.status = statuses[id] ? "online" : "offline";
+      text.textContent = statuses[id] ? s.ready : s.notResponding;
+    }
   }
 
   // ---------- Home screen ----------
@@ -122,10 +240,9 @@
       icon(app.icon) +
       '<div><div class="tile-name"></div><div class="tile-description"></div>' +
       '<div class="tile-status"><span class="dot"></span><span class="tile-status-text"></span></div></div>';
-    tile.querySelector(".tile-name").textContent = app.name;
-    tile.querySelector(".tile-description").textContent = app.description || "";
+    tile.querySelector(".tile-name").textContent = localized(app.name);
+    tile.querySelector(".tile-description").textContent = localized(app.description);
     if (app.url) {
-      tile.querySelector(".tile-status-text").textContent = "Checking…";
       tile.addEventListener("click", () => openApp(app.id));
     } else if (app.message) {
       tile.querySelector(".tile-status").remove();
@@ -133,8 +250,10 @@
     } else {
       tile.disabled = true;
       tile.querySelector(".dot").remove();
-      tile.querySelector(".tile-status-text").textContent = "Coming soon";
+      tile.querySelector(".tile-status-text").textContent = strings().comingSoon;
     }
+    el.tiles.appendChild(tile);
+    if (app.url) renderTileStatus(app.id);
     return tile;
   }
 
@@ -144,7 +263,8 @@
     button.className = "rail-button";
     button.dataset.app = app.id;
     button.innerHTML = icon(app.icon) + "<span></span>";
-    button.querySelector("span").textContent = app.name;
+    button.querySelector("span").textContent = localized(app.name);
+    if (app.id === currentId) button.setAttribute("aria-current", "page");
     button.addEventListener("click", () => openApp(app.id));
     return button;
   }
@@ -154,8 +274,9 @@
   const CONFETTI_COLOURS = ["#5aa2f0", "#57b97a", "#e0a046", "#e06c75", "#f1f3f5"];
 
   function showGreeting(app) {
+    greetingApp = app;
     el.greetingIcon.innerHTML = icon(app.icon);
-    el.greetingText.textContent = app.message;
+    el.greetingText.textContent = localized(app.message);
     el.confetti.textContent = "";
     for (let i = 0; i < 60; i++) {
       const piece = document.createElement("span");
@@ -170,10 +291,12 @@
   }
 
   function goHome() {
+    greetingApp = null;
     el.greeting.hidden = true;
     el.confetti.textContent = "";
     currentId = null;
     el.app.hidden = true;
+    el.language.hidden = false;
     el.home.hidden = false;
     refreshStatuses();
   }
@@ -185,6 +308,7 @@
     if (!app || !app.url) return;
     currentId = id;
     el.home.hidden = true;
+    el.language.hidden = true; // the rail has its own language button
     el.app.hidden = false;
 
     el.railApps.querySelectorAll(".rail-button").forEach((b) => {
@@ -212,7 +336,7 @@
         return;
       }
       const frame = document.createElement("iframe");
-      frame.title = app.name;
+      frame.title = localized(app.name);
       frame.allow = "autoplay; fullscreen; encrypted-media; picture-in-picture";
       frame.allowFullscreen = true;
       frame.hidden = currentId !== app.id;
@@ -247,14 +371,15 @@
       el.notice.hidden = true;
       return;
     }
+    const s = strings();
+    const name = localized(app.name);
     if (session.phase === "loading") {
-      el.noticeTitle.textContent = "Opening " + app.name + "…";
+      el.noticeTitle.textContent = s.opening(name);
       el.noticeText.textContent = "";
       el.noticeActions.hidden = true;
     } else {
-      el.noticeTitle.textContent = "Can’t reach " + app.name;
-      el.noticeText.textContent =
-        "Nothing answered at " + app.url + ". Check that it is running and on the network, then try again.";
+      el.noticeTitle.textContent = s.cantReach(name);
+      el.noticeText.textContent = s.cantReachDetail(app.url);
       el.noticeActions.hidden = false;
     }
     el.notice.hidden = false;
@@ -262,23 +387,18 @@
 
   // ---------- Start ----------
 
-  el.railHome.innerHTML = icon("house") + "<span>Home</span>";
-  el.railReload.innerHTML = icon("reload") + "<span>Reload</span>";
   el.railHome.addEventListener("click", goHome);
   el.railReload.addEventListener("click", reloadCurrent);
+  el.railLanguage.addEventListener("click", toggleLanguage);
+  el.language.addEventListener("click", toggleLanguage);
   el.noticeRetry.addEventListener("click", reloadCurrent);
   el.noticeHome.addEventListener("click", goHome);
   el.greetingHome.addEventListener("click", goHome);
 
-  apps.forEach((app) => {
-    el.tiles.appendChild(buildTile(app));
-    if (app.url) el.railApps.appendChild(buildRailButton(app));
-  });
-
   // A long press should not pop up the browser's context menu on a kiosk.
   document.addEventListener("contextmenu", (e) => e.preventDefault());
 
-  updateClock();
+  applyLanguage();
   setInterval(updateClock, 1000);
   refreshStatuses();
   setInterval(refreshStatuses, STATUS_INTERVAL_MS);
