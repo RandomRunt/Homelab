@@ -20,6 +20,8 @@
       '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9.5 5 2.5-5 2.5z"/></svg>',
     music:
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>',
+    gift:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8"/><path d="M12 8v12"/><path d="M12 8C10.5 4.5 7 4.5 7 6.5S10 8 12 8zM12 8c1.500-3.500 5-3.500 5-1.500S14 8 12 8z"/></svg>',
     grid:
       '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg>',
     reload:
@@ -44,6 +46,11 @@
     noticeActions: $("notice-actions"),
     noticeRetry: $("notice-retry"),
     noticeHome: $("notice-home"),
+    greeting: $("greeting"),
+    greetingIcon: $("greeting-icon"),
+    greetingText: $("greeting-text"),
+    greetingHome: $("greeting-home"),
+    confetti: $("confetti"),
   };
 
   // Per-app state: { frame, phase } where phase is "loading", "ready" or "error".
@@ -120,6 +127,9 @@
     if (app.url) {
       tile.querySelector(".tile-status-text").textContent = "Checking…";
       tile.addEventListener("click", () => openApp(app.id));
+    } else if (app.message) {
+      tile.querySelector(".tile-status").remove();
+      tile.addEventListener("click", () => showGreeting(app));
     } else {
       tile.disabled = true;
       tile.querySelector(".dot").remove();
@@ -139,7 +149,29 @@
     return button;
   }
 
+  // ---------- Full-screen message ----------
+
+  const CONFETTI_COLOURS = ["#5aa2f0", "#57b97a", "#e0a046", "#e06c75", "#f1f3f5"];
+
+  function showGreeting(app) {
+    el.greetingIcon.innerHTML = icon(app.icon);
+    el.greetingText.textContent = app.message;
+    el.confetti.textContent = "";
+    for (let i = 0; i < 60; i++) {
+      const piece = document.createElement("span");
+      piece.style.left = Math.random() * 100 + "%";
+      piece.style.background = CONFETTI_COLOURS[i % CONFETTI_COLOURS.length];
+      piece.style.animationDuration = 3 + Math.random() * 3 + "s";
+      piece.style.animationDelay = -Math.random() * 6 + "s";
+      el.confetti.appendChild(piece);
+    }
+    el.home.hidden = true;
+    el.greeting.hidden = false;
+  }
+
   function goHome() {
+    el.greeting.hidden = true;
+    el.confetti.textContent = "";
     currentId = null;
     el.app.hidden = true;
     el.home.hidden = false;
@@ -236,6 +268,7 @@
   el.railReload.addEventListener("click", reloadCurrent);
   el.noticeRetry.addEventListener("click", reloadCurrent);
   el.noticeHome.addEventListener("click", goHome);
+  el.greetingHome.addEventListener("click", goHome);
 
   apps.forEach((app) => {
     el.tiles.appendChild(buildTile(app));

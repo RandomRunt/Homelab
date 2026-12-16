@@ -9,6 +9,7 @@ A home screen for the 1080p touchscreen plugged into the server's USB-C video ou
 | Home Assistant | Opens the Home Assistant dashboard |
 | Jellyfin | Opens the Jellyfin web client so you can browse and play from the server |
 | Music | Placeholder for the local music library. Shows "Coming soon" until it gets a URL |
+| Happy 73rd Birthday | Temporary fun button. Shows a birthday message. Delete its block in `config.js` to remove it |
 
 It is plain HTML, CSS and JavaScript. There is no build step and nothing to install for the page itself.
 

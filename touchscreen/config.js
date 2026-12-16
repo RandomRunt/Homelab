@@ -3,7 +3,8 @@
 // Each entry in `apps` becomes a big button on the home screen.
 //   url: where the app lives on your network. Leave it as null to show the
 //        button as "Coming soon".
-//   icon: one of "bulb", "film", "music", "grid".
+//   message: instead of a url, shows this text full screen when tapped.
+//   icon: one of "bulb", "film", "music", "gift", "grid".
 window.TOUCHSCREEN_CONFIG = {
   // true = 18:30, false = 6:30 pm
   clock24h: true,
@@ -29,6 +30,14 @@ window.TOUCHSCREEN_CONFIG = {
       description: "Local music library",
       icon: "music",
       url: null, // not built yet
+    },
+    {
+      // Temporary fun button. Delete this block to remove it.
+      id: "birthday",
+      name: "Happy 73rd Birthday",
+      description: "Tap to open",
+      icon: "gift",
+      message: "Happy 73rd Birthday!",
     },
   ],
 };
