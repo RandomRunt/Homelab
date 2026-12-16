@@ -34,6 +34,14 @@ Everything you would want to change is in [`config.js`](config.js):
 
 Reload the page or restart the kiosk after editing.
 
+## Language
+
+The button with the globe switches between English and Simplified Chinese. It is in the top right of the home screen and on the rail when an app is open, and the choice is remembered across restarts. `language` in `config.js` sets which one the screen starts in the first time.
+
+The switch only changes this page's own text. Home Assistant and Jellyfin keep whatever language is set in their own user settings.
+
+Button names, descriptions and messages in `config.js` take either plain text or both languages: `name: { en: "Music", zh: "音乐" }`.
+
 ## How it behaves
 
 - Each tile shows **Ready** or **Not responding**, rechecked every 30 seconds.
@@ -79,10 +87,10 @@ Which machine: it has to be the one the screen's cable is plugged into. If that 
    libinput list-devices | grep -i -B2 -A6 touch
    ```
 
-2. Install the pieces and create a user that only runs the kiosk:
+2. Install the pieces and create a user that only runs the kiosk (`fonts-noto-cjk` is what makes the Chinese text show):
 
    ```sh
-   apt install cage chromium
+   apt install cage chromium fonts-noto-cjk
    useradd -m -G video,input,render kiosk
    ```
 
