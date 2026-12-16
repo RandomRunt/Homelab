@@ -1,0 +1,20 @@
+# Serves the touchscreen page from the Docker VM.
+#
+#   cd touchscreen
+#   docker compose up -d
+#
+# The page is then at http://<this machine's address>:8080
+# To use another port, create a file called .env next to this one with:
+#   TOUCHSCREEN_PORT=8090
+services:
+  touchscreen:
+    image: nginx:alpine
+    container_name: touchscreen
+    restart: unless-stopped
+    ports:
+      - "${TOUCHSCREEN_PORT:-8080}:80"
+    volumes:
+      # The page's files, read-only. Edits and `git pull` show up straight
+      # away, with no rebuild or restart.
+      - ./:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
