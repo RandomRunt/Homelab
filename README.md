@@ -7,7 +7,7 @@
 
 # About Me
 
-My journey into working with computers and technology started with troubleshooting home networking and hosting Minecraft servers on an old pc. That led me to learning about DNS, DHCP, IP routing, and eventually when I wanted to learn more about servers and related technologies, it led to me starting my own homelab. 
+My journey into working with computers and technology started with troubleshooting home networking and hosting Minecraft servers on an old pc. That led me to learning about DNS, DHCP, IP routing. Eventually, when I wanted to learn more about servers and related technologies, it led to me starting my own homelab. 
 
 ## Project overview
 
@@ -104,7 +104,7 @@ TODO: what gets backed up, where to, how often, and the last time I actually tes
 
 TODO: Jenkins, Telegraf and VictoriaMetrics pages still need writing.
 
-**Later Additions:** 
+**Future Work:** 
 - NGINX Proxy
 - Cloudflare Tunnel
 - Grafana
