@@ -71,6 +71,11 @@ I've only written up the stuff that runs the network and the infra. There's othe
 | [Docker](services/docker.md) | VM 103 | Containers that don't get their own LXC |
 
 
+## Touchscreen
+
+A custom home screen for the 1080p touchscreen on the server's USB-C video output, with buttons for Home Assistant and Jellyfin. Setup is in [touchscreen/README.md](touchscreen/README.md).
+
+
 ## Network
 
 TODO: diagram goes here.
