@@ -5,8 +5,18 @@
 (function () {
   "use strict";
 
-  const config = window.TOUCHSCREEN_CONFIG || { apps: [] };
-  const apps = config.apps || [];
+  // config.js holds the shared defaults. config.local.js (optional, not in git)
+  // holds this network's own addresses and wins where both set something.
+  const local = window.TOUCHSCREEN_LOCAL || {};
+  const config = Object.assign({}, window.TOUCHSCREEN_CONFIG || { apps: [] });
+  if (local.language !== undefined) config.language = local.language;
+  if (local.clock24h !== undefined) config.clock24h = local.clock24h;
+  const localUrls = local.urls || {};
+  const apps = (config.apps || []).map((app) =>
+    Object.prototype.hasOwnProperty.call(localUrls, app.id)
+      ? Object.assign({}, app, { url: localUrls[app.id] })
+      : app
+  );
 
   const PROBE_TIMEOUT_MS = 5000;
   const STATUS_INTERVAL_MS = 30000;

@@ -1,0 +1,3 @@
+# Local settings: real addresses and the port to serve on
+config.local.js
+.env
