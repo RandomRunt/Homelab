@@ -1,0 +1,339 @@
+/* Homelab touchscreen. Flat colours, system font, big targets. */
+
+:root {
+  --bg: #121417;
+  --surface: #1e2227;
+  --surface-pressed: #2a3038;
+  --border: #2e353d;
+  --text: #f1f3f5;
+  --muted: #9aa3ad;
+  --accent: #5aa2f0;
+  --ok: #57b97a;
+  --warn: #e0a046;
+  --rail-width: 7.5rem;
+}
+
+/* 1rem = 16px on a 1080px-tall screen, and everything scales from there,
+   so the layout holds on other panel sizes too. */
+html {
+  font-size: calc(100vh / 67.5);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  margin: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:focus-visible {
+  outline: 0.2rem solid var(--accent);
+  outline-offset: 0.2rem;
+}
+
+svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Home screen ---------- */
+
+.home {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 4rem 5rem 5rem;
+  gap: 3.5rem;
+}
+
+.home-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 2rem;
+}
+
+.home-time {
+  font-size: 6rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.home-date {
+  font-size: 2rem;
+  color: var(--muted);
+}
+
+.tiles {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2.5rem;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 3rem;
+  text-align: left;
+  background: var(--surface);
+  border: 0.125rem solid var(--border);
+  border-radius: 1.5rem;
+  transition: background-color 80ms linear, border-color 80ms linear;
+}
+
+.tile:active:not(:disabled) {
+  background: var(--surface-pressed);
+  border-color: var(--accent);
+}
+
+.tile svg {
+  width: 7rem;
+  height: 7rem;
+}
+
+.tile-name {
+  font-size: 3rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.tile-description {
+  margin-top: 0.75rem;
+  font-size: 1.625rem;
+  color: var(--muted);
+}
+
+.tile-status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  min-height: 2rem;
+  font-size: 1.375rem;
+  color: var(--muted);
+}
+
+.dot {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.tile[data-status="online"] .dot {
+  background: var(--ok);
+}
+
+.tile[data-status="offline"] .dot {
+  background: var(--warn);
+}
+
+.tile[data-status="offline"] .tile-status {
+  color: var(--warn);
+}
+
+.tile:disabled {
+  cursor: default;
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+/* ---------- App screen ---------- */
+
+.app {
+  height: 100%;
+  display: flex;
+}
+
+.rail {
+  width: var(--rail-width);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border-right: 0.125rem solid var(--border);
+}
+
+.rail-apps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 0.125rem solid var(--border);
+}
+
+.rail-spacer {
+  flex: 1;
+}
+
+.rail-button {
+  height: 6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--muted);
+  background: transparent;
+  border-radius: 1rem;
+  transition: background-color 80ms linear, color 80ms linear;
+}
+
+.rail-button svg {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.rail-button:active {
+  background: var(--surface-pressed);
+  color: var(--text);
+}
+
+.rail-button[aria-current="page"] {
+  background: var(--surface-pressed);
+  color: var(--text);
+}
+
+#rail-home {
+  color: var(--text);
+  border: 0.125rem solid var(--border);
+}
+
+.rail-time {
+  padding: 0.5rem 0 0.25rem;
+  text-align: center;
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+}
+
+.stage iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--bg);
+}
+
+/* Loading and error messages sit over the app area */
+.notice {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 4rem;
+  text-align: center;
+  background: var(--bg);
+}
+
+.notice h1 {
+  margin: 0;
+  font-size: 2.5rem;
+  font-weight: 600;
+}
+
+.notice p {
+  margin: 0;
+  max-width: 44rem;
+  font-size: 1.5rem;
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.notice-actions {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.button {
+  min-width: 14rem;
+  height: 5rem;
+  padding: 0 2.5rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  background: var(--surface);
+  border: 0.125rem solid var(--border);
+  border-radius: 1rem;
+  transition: background-color 80ms linear;
+}
+
+.button:active {
+  background: var(--surface-pressed);
+}
+
+.button-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #0b1522;
+}
+
+.button-primary:active {
+  background: #7db6f4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
