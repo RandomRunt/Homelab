@@ -1,212 +1,111 @@
 # Touchscreen
 
-A home screen for the 1080p touchscreen plugged into the server's USB-C video output. It shows one big button per app and opens each app full height next to a navigation rail, so **Home** is always in the same place.
+Home screen for the 1080p touchscreen on the server's USB-C port. One big button per app; apps open beside a rail with **Home** always top left. Plain HTML, CSS and JavaScript, no build step.
 
 ![Home screen](docs/home.png)
 
-| Button | What it does |
-|---|---|
-| Home Assistant | Opens the Home Assistant dashboard |
-| Jellyfin | Opens the Jellyfin web client so you can browse and play from the server |
-| Music | Placeholder for the local music library. Shows "Coming soon" until it gets a URL |
-| Happy 73rd Birthday | Temporary fun button. Shows a birthday message. Delete its block in `config.js` to remove it |
-
-It is plain HTML, CSS and JavaScript. There is no build step and nothing to install for the page itself.
-
-## Settings
-
-There are two settings files:
-
-| File | What goes in it | In git? |
-|---|---|---|
-| [`config.js`](config.js) | The list of buttons, their names and icons, default language and clock format | Yes |
-| `config.local.js` | Your own network's addresses | No, it stays on your machine |
-
-Create your local file from the example and put your addresses in it:
-
-```sh
-cp config.local.example.js config.local.js
-nano config.local.js
-```
-
-```js
-window.TOUCHSCREEN_LOCAL = {
-  urls: {
-    homeassistant: "http://192.168.1.22:8123",
-    jellyfin: "http://192.168.1.24:8096",
-  },
-};
-```
-
-- Each line under `urls` is an app's `id` from `config.js` and the address you use for it on the LAN. Use IP addresses rather than `.local` names, which only resolve if the kiosk machine has mDNS (Avahi) set up.
-- Keeping addresses in `config.local.js` means `git pull` never overwrites or conflicts with them.
-- In `config.js`, an app with `url: null` shows as "Coming soon". When the music library exists (Navidrome, Jellyfin's music view, anything with a web UI), add `music: "http://..."` to your local file and the button starts working.
-- Add another block to `apps` in `config.js` to get another button.
-- `clock24h` switches between 18:30 and 6:30 pm.
-
-Restart the kiosk after editing (`systemctl restart touchscreen-kiosk` on the host), or refresh the page in a normal browser. There is nothing to rebuild.
-
-## Language
-
-The button with the globe switches between English and Simplified Chinese. It is in the top right of the home screen and on the rail when an app is open, and the choice is remembered across restarts. `language` in `config.js` sets which one the screen starts in the first time.
-
-The switch only changes this page's own text. Home Assistant and Jellyfin keep whatever language is set in their own user settings.
-
-Button names, descriptions and messages in `config.js` take either plain text or both languages: `name: { en: "Music", zh: "音乐" }`.
-
-## How it behaves
-
-- Each tile shows **Ready** or **Not responding**, rechecked every 30 seconds.
-- Opening an app that is down shows a plain message with **Try again** and **Back to home** instead of a browser error page.
-- Apps stay loaded when you go home or switch, so you return to where you were. **Reload** on the rail restarts the app you are looking at if it gets stuck.
-
-## One-time setup on the services
-
-**Home Assistant** refuses to load inside another page by default. Add this to `configuration.yaml` and restart Home Assistant:
-
-```yaml
-http:
-  use_x_frame_options: false
-```
-
-Without it the Home Assistant button opens to a "refused to connect" page.
-
-**Jellyfin** normally works as is. If it comes up blank and you run it behind a reverse proxy, check the proxy is not adding an `X-Frame-Options` or `frame-ancestors` header.
-
-**Signing in.** You sign in to each app once and the kiosk browser remembers it. Use the on-screen keyboard, or plug in a USB keyboard.
-
-## Try it on any computer
-
-Open `index.html` in a browser, or serve the folder:
-
-```sh
-cd touchscreen
-python3 -m http.server 8080
-```
-
-## Running it on the homelab
-
-The setup has two halves, on two machines:
+## How it fits together
 
 ```
- Docker VM                               Proxmox host (the screen plugs in here)
+ Docker VM                               Proxmox host (screen plugs in here)
  ┌──────────────────────────┐            ┌──────────────────────────────┐
  │ nginx container          │   http     │ Sway + Chromium, full screen │
- │ serves this folder :8080 │ ─────────> │ shows http://docker-vm:8080  │
+ │ serves this folder :8080 │ ─────────> │ on the touchscreen           │
  └──────────────────────────┘            └──────────────────────────────┘
 ```
 
-- **The page is served from Docker**, like any other service. This folder is mounted into a small nginx container, so updating is `git pull`.
-- **The screen is driven by the Proxmox host**, because a display needs the machine its cable is plugged into. A container or an ordinary VM has no screen. The host gets only a few packages: [Sway](https://swaywm.org) (a small display program, set up here to show exactly one app), `swayidle` (turns the screen off when nobody is using it), Chromium, and a font for Chinese text. No desktop, and no copy of this repo.
+The page is served from Docker. The host only displays it, because a screen can only be driven by the machine it is plugged into. Running since 2026-12-18 on Proxmox VE 8 (Debian 12, Sway 1.7).
 
-> Running on the real hardware since 2026-12-18: Proxmox VE 8 (Debian 12, Sway 1.7), touchscreen on USB-C (`DP-2`) with a KVM on HDMI.
+## Settings
 
-### Part 1: serve the page (on the Docker VM)
+| File | Holds | In git |
+|---|---|---|
+| [`config.js`](config.js) | Buttons, names, icons, default language, clock format | Yes |
+| `config.local.js` | Your addresses (copy from `config.local.example.js`) | No |
+| `/etc/default/touchscreen-kiosk` on the host | Kiosk settings, below | No |
 
-1. Get the repo and create your local settings (see [Settings](#settings)):
+| Kiosk setting | Meaning |
+|---|---|
+| `TOUCHSCREEN_URL` | Address of the page. Required |
+| `TOUCHSCREEN_OUTPUT` | Screen to use, e.g. `DP-2`. Other screens go blank. Unset = all screens |
+| `TOUCHSCREEN_SLEEP_MINUTES` | Idle minutes before the screen turns off. Default 5, 0 = never |
+| `TOUCHSCREEN_KEYBOARD` | `off` disables the on-screen keyboard |
 
-   ```sh
-   git clone https://github.com/RandomRunt/Homelab.git ~/homelab
-   cd ~/homelab/touchscreen
-   cp config.local.example.js config.local.js
-   nano config.local.js
-   ```
+Page settings apply on reload. Kiosk settings apply after `systemctl restart touchscreen-kiosk`.
 
-2. Start the container:
+## Features
 
-   ```sh
-   docker compose up -d
-   ```
+- **Status**: each tile shows Ready or Not responding, rechecked every 30 seconds. A down app shows a message with Try again, not a browser error.
+- **Apps stay loaded** when you go home or switch. **Reload** on the rail restarts a stuck one.
+- **Language**: the globe button switches English and Simplified Chinese for this page only. Text in `config.js` can be plain or `{ en: "...", zh: "..." }`.
+- **On-screen keyboard**: appears when a text field is tapped, in any app. English only. It moves to the top when the field is low on the screen. Source in [`kiosk/keyboard/`](kiosk/keyboard).
+- **Sleep**: the screen turns off when idle or when **Sleep** is tapped, and wakes on touch. The waking touch also reaches the page. Video keeps it awake. The button only shows on the kiosk.
+- A button with `url: null` shows "Coming soon" (Music, for now). The birthday button is temporary; delete its block in `config.js`.
 
-   It serves on port 8080. If something else on the VM already uses 8080, pick another port first with `echo "TOUCHSCREEN_PORT=8090" > .env`.
+## Install
 
-3. Check it from any computer on the LAN: open `http://<docker VM address>:8080`. You should see the home screen, and both tiles should say **Ready**.
+**Home Assistant** must allow embedding: Settings → System → Network → HTTP server, turn X-Frame-Options off.
 
-### Part 2: show it on the screen (on the Proxmox host)
-
-Run these as root on the host the screen is plugged into.
-
-1. Check the host can see the screen. One of the outputs should say `connected`:
-
-   ```sh
-   grep . /sys/class/drm/card*-*/status
-   ```
-
-   If the list is empty, or the graphics card is passed through to a VM, the host cannot draw on the screen and these steps will not work as they are.
-
-2. Install the pieces. **Read apt's summary before saying yes.** It should only list new packages. If it offers to *remove* anything, especially `proxmox-ve`, answer no and stop.
-
-   ```sh
-   apt update
-   apt install --no-install-recommends sway swayidle swaybg
-   apt install chromium fonts-noto-cjk curl
-   ```
-
-3. Create a user that only runs the kiosk, so the browser never runs as root:
-
-   ```sh
-   useradd -m -G video,input,render kiosk
-   ```
-
-4. Install the start script and the service, and tell it where the page is:
-
-   ```sh
-   BASE=https://raw.githubusercontent.com/RandomRunt/Homelab/main/touchscreen/kiosk
-   curl -fsSL $BASE/kiosk.sh -o /usr/local/bin/touchscreen-kiosk
-   chmod +x /usr/local/bin/touchscreen-kiosk
-   curl -fsSL $BASE/touchscreen-kiosk.service -o /etc/systemd/system/touchscreen-kiosk.service
-   echo 'TOUCHSCREEN_URL=http://<docker VM address>:8080' > /etc/default/touchscreen-kiosk
-
-   mkdir -p /usr/local/share/touchscreen-kiosk/keyboard
-   curl -fsSL $BASE/keyboard/manifest.json -o /usr/local/share/touchscreen-kiosk/keyboard/manifest.json
-   curl -fsSL $BASE/keyboard/keyboard.js -o /usr/local/share/touchscreen-kiosk/keyboard/keyboard.js
-   ```
-
-   The last three lines install the on-screen keyboard. Leave them out if you do not want it.
-
-5. If more than one screen is plugged into the host (a KVM or a TV as well as the touchscreen), say which one is the touchscreen. Step 1 listed the names; USB-C screens show up as `DP-…`:
-
-   ```sh
-   echo 'TOUCHSCREEN_OUTPUT=DP-2' >> /etc/default/touchscreen-kiosk
-   ```
-
-   The kiosk then uses only that screen and leaves the others blank. Skip this with a single screen.
-
-6. Start it, now and on every boot:
-
-   ```sh
-   systemctl daemon-reload
-   systemctl enable --now touchscreen-kiosk
-   ```
-
-The page should appear within a few seconds. After a reboot the screen stays black until the Docker VM has started and the page answers, then it appears by itself.
-
-What this changes on the host: the packages from step 2, the `kiosk` user, the three files from step 4, and the first text console (tty1), which the kiosk takes over. With a keyboard plugged in, Ctrl+Alt+F2 still gives a login prompt (on every screen, Ctrl+Alt+F1 goes back to the kiosk), and SSH and the Proxmox web interface are not affected. To undo all of it: `systemctl disable --now touchscreen-kiosk`, and the login prompt returns to the screen.
-
-**On-screen keyboard.** Tapping a text field in any app brings up a keyboard along the bottom of the screen. **123** switches to numbers and symbols, **▼** hides it, and holding **⌫** keeps deleting. If the field is low on the screen the keyboard appears at the top instead, so it never covers what you are typing. It is English only for now. It is a small Chromium add-on in [`kiosk/keyboard/`](kiosk/keyboard), loaded by the start script. To turn it off, add `TOUCHSCREEN_KEYBOARD=off` to `/etc/default/touchscreen-kiosk` and restart the kiosk.
-
-**Screen sleep.** The screen turns off after 5 minutes without a touch and back on at the next one. The **Sleep** button (top right of the home screen, and on the rail) turns it off straight away. The button only appears on the kiosk, not when you open the page on another computer. That first touch also reaches the page, so tap an empty area to wake it. Playing video keeps the screen awake. To change the time, add a line such as `TOUCHSCREEN_SLEEP_MINUTES=10` to `/etc/default/touchscreen-kiosk` (0 means never) and restart the kiosk.
-
-**Touch not working?** The USB-C cable has to carry USB data as well as video (most portable touchscreens do this over one cable, some need a second USB cable). Check whether the host sees a touch device:
+**Docker VM** (serves the page):
 
 ```sh
-apt install libinput-tools
-libinput list-devices | grep -i -B2 -A6 touch
+git clone https://github.com/RandomRunt/Homelab.git ~/homelab
+cd ~/homelab/touchscreen
+cp config.local.example.js config.local.js   # then edit the addresses
+docker compose up -d
 ```
 
-**Picture rotated?** Add a line such as `echo "output DP-2 transform 90"` next to the other `echo "output ..."` lines in `/usr/local/bin/touchscreen-kiosk`.
+Port 8080 by default. For another, put `TOUCHSCREEN_PORT=8090` in `.env` first. Check: `http://<docker VM>:8080` shows the home screen.
 
-### Useful afterwards
+**Proxmox host** (shows it), as root:
+
+```sh
+grep . /sys/class/drm/card*-*/status   # the touchscreen's output must say "connected"
+
+apt update
+apt install --no-install-recommends sway swayidle swaybg
+apt install chromium fonts-noto-cjk curl
+useradd -m -G video,input,render kiosk
+
+BASE=https://raw.githubusercontent.com/RandomRunt/Homelab/main/touchscreen/kiosk
+curl -fsSL $BASE/kiosk.sh -o /usr/local/bin/touchscreen-kiosk
+chmod +x /usr/local/bin/touchscreen-kiosk
+curl -fsSL $BASE/touchscreen-kiosk.service -o /etc/systemd/system/touchscreen-kiosk.service
+mkdir -p /usr/local/share/touchscreen-kiosk/keyboard
+curl -fsSL $BASE/keyboard/manifest.json -o /usr/local/share/touchscreen-kiosk/keyboard/manifest.json
+curl -fsSL $BASE/keyboard/keyboard.js -o /usr/local/share/touchscreen-kiosk/keyboard/keyboard.js
+
+echo 'TOUCHSCREEN_URL=http://<docker VM>:8080' > /etc/default/touchscreen-kiosk
+echo 'TOUCHSCREEN_OUTPUT=DP-2' >> /etc/default/touchscreen-kiosk   # only with more than one screen
+
+systemctl daemon-reload
+systemctl enable --now touchscreen-kiosk
+```
+
+Before confirming `apt install`, check it removes nothing, especially `proxmox-ve`.
+
+The kiosk takes over the first text console. Ctrl+Alt+F2 gives a login prompt, Ctrl+Alt+F1 returns. SSH and the Proxmox web UI are unaffected. After a reboot the screen stays black until the Docker VM is up.
+
+## Day to day
 
 | Task | Where | Command |
 |---|---|---|
-| Update the page to the latest version | Docker VM | `git -C ~/homelab pull`, then restart the kiosk |
-| See the web server's log | Docker VM | `docker logs touchscreen` |
-| Restart the kiosk | Proxmox host | `systemctl restart touchscreen-kiosk` |
-| See why the kiosk did not start | Proxmox host | `journalctl -u touchscreen-kiosk -b` |
-| Turn the kiosk off | Proxmox host | `systemctl disable --now touchscreen-kiosk` |
+| Update the page | Docker VM | `git -C ~/homelab pull` |
+| Update the kiosk | Host | Repeat the `curl` lines above, then restart |
+| Restart the kiosk | Host | `systemctl restart touchscreen-kiosk` |
+| Kiosk log | Host | `journalctl -u touchscreen-kiosk -b` |
+| Web server log | Docker VM | `docker logs touchscreen` |
+| Turn the kiosk off | Host | `systemctl disable --now touchscreen-kiosk` |
+
+## Troubleshooting
+
+- **Touch does nothing**: the USB-C cable must carry data as well as video. `libinput list-devices` (package `libinput-tools`) should list a touch device.
+- **Wrong screen**: set `TOUCHSCREEN_OUTPUT` to the name from the `grep` command above.
+- **Home Assistant "refused to connect"**: the X-Frame-Options setting above.
+- **Try the page without the kiosk**: open `index.html`, or `python3 -m http.server 8080` in this folder.
 
 ## Not done yet
 
-- Music library (the button is a placeholder).
+- Music library.
 - Typing Chinese on the on-screen keyboard.
+- TV on HDMI as a Jellyfin player.
