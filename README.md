@@ -76,6 +76,11 @@ I've only written up the stuff that runs the network and the infra. There's othe
 A custom home screen for the 1080p touchscreen on the server's USB-C video output, with buttons for Home Assistant and Jellyfin. Setup is in [touchscreen/README.md](touchscreen/README.md).
 
 
+## Arr stack
+
+Radarr, Prowlarr, qBittorrent, Bazarr and Seerr on the Docker VM, feeding two Jellyfin libraries: Western films and Chinese-language films (Mandarin and Cantonese), with English and Chinese subtitles. Media lives on TrueNAS. Setup is in [arr/README.md](arr/README.md).
+
+
 ## Network
 
 TODO: diagram goes here.

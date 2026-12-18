@@ -1,0 +1,15 @@
+{
+  "name": "Chinese: Chinese subtitles",
+  "includeCustomFormatWhenRenaming": false,
+  "specifications": [
+    {
+      "name": "Chinese subs",
+      "implementation": "ReleaseTitleSpecification",
+      "negate": false,
+      "required": false,
+      "fields": {
+        "value": "(?i)(\\b(CHS|CHT|BIG5|GB|Chinese[ ._-]?Subs?|zh[-_]?(CN|TW|HK|Hans|Hant))\\b|中字|中英|简中|繁中|简繁|簡繁|简体|繁體|繁体|双语|雙語|字幕)"
+      }
+    }
+  ]
+}
