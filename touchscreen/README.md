@@ -91,15 +91,15 @@ The setup has two halves, on two machines:
 ```
  Docker VM                               Proxmox host (the screen plugs in here)
  ┌──────────────────────────┐            ┌──────────────────────────────┐
- │ nginx container          │   http     │ Cage + Chromium, full screen │
+ │ nginx container          │   http     │ Sway + Chromium, full screen │
  │ serves this folder :8080 │ ─────────> │ shows http://docker-vm:8080  │
  └──────────────────────────┘            └──────────────────────────────┘
 ```
 
 - **The page is served from Docker**, like any other service. This folder is mounted into a small nginx container, so updating is `git pull`.
-- **The screen is driven by the Proxmox host**, because a display needs the machine its cable is plugged into. A container or an ordinary VM has no screen. The host gets only three packages: [Cage](https://github.com/cage-kiosk/cage) (a tiny compositor that runs exactly one app), Chromium, and a font for Chinese text. No desktop, and no copy of this repo.
+- **The screen is driven by the Proxmox host**, because a display needs the machine its cable is plugged into. A container or an ordinary VM has no screen. The host gets only a few packages: [Sway](https://swaywm.org) (a small display program, set up here to show exactly one app), `swayidle` (turns the screen off when nobody is using it), Chromium, and a font for Chinese text. No desktop, and no copy of this repo.
 
-> The page and the nginx setup were tested in Chromium at 1920x1080. The kiosk service has not been run on the real hardware yet.
+> The page and the nginx setup were tested in Chromium at 1920x1080. The kiosk script was tested under Sway 1.9 with two virtual screens (page on the chosen screen only, screen off after the idle time). Debian 12 has Sway 1.7.
 
 ### Part 1: serve the page (on the Docker VM)
 
@@ -138,7 +138,8 @@ Run these as root on the host the screen is plugged into.
 
    ```sh
    apt update
-   apt install cage chromium fonts-noto-cjk curl
+   apt install --no-install-recommends sway swayidle swaybg
+   apt install chromium fonts-noto-cjk curl
    ```
 
 3. Create a user that only runs the kiosk, so the browser never runs as root:
@@ -157,7 +158,15 @@ Run these as root on the host the screen is plugged into.
    echo 'TOUCHSCREEN_URL=http://<docker VM address>:8080' > /etc/default/touchscreen-kiosk
    ```
 
-5. Start it, now and on every boot:
+5. If more than one screen is plugged into the host (a KVM or a TV as well as the touchscreen), say which one is the touchscreen. Step 1 listed the names; USB-C screens show up as `DP-…`:
+
+   ```sh
+   echo 'TOUCHSCREEN_OUTPUT=DP-2' >> /etc/default/touchscreen-kiosk
+   ```
+
+   The kiosk then uses only that screen and leaves the others blank. Skip this with a single screen.
+
+6. Start it, now and on every boot:
 
    ```sh
    systemctl daemon-reload
@@ -166,7 +175,9 @@ Run these as root on the host the screen is plugged into.
 
 The page should appear within a few seconds. After a reboot the screen stays black until the Docker VM has started and the page answers, then it appears by itself.
 
-What this changes on the host: the three packages, the `kiosk` user, the three files from step 4, and the first text console (tty1), which the kiosk takes over. With a keyboard plugged in, Ctrl+Alt+F2 still gives a login prompt, and SSH and the Proxmox web interface are not affected. To undo all of it: `systemctl disable --now touchscreen-kiosk`, and the login prompt returns to the screen.
+What this changes on the host: the packages from step 2, the `kiosk` user, the three files from step 4, and the first text console (tty1), which the kiosk takes over. With a keyboard plugged in, Ctrl+Alt+F2 still gives a login prompt (on every screen, Ctrl+Alt+F1 goes back to the kiosk), and SSH and the Proxmox web interface are not affected. To undo all of it: `systemctl disable --now touchscreen-kiosk`, and the login prompt returns to the screen.
+
+**Screen sleep.** The screen turns off after 5 minutes without a touch and back on at the next one. That first touch also reaches the page, so tap an empty area to wake it. Playing video keeps the screen awake. To change the time, add a line such as `TOUCHSCREEN_SLEEP_MINUTES=10` to `/etc/default/touchscreen-kiosk` (0 means never) and restart the kiosk.
 
 **Touch not working?** The USB-C cable has to carry USB data as well as video (most portable touchscreens do this over one cable, some need a second USB cable). Check whether the host sees a touch device:
 
@@ -175,7 +186,7 @@ apt install libinput-tools
 libinput list-devices | grep -i -B2 -A6 touch
 ```
 
-**Picture rotated or the wrong size?** Install `wlr-randr` and add a line such as `wlr-randr --output DP-1 --mode 1920x1080 --transform 90` near the top of `/usr/local/bin/touchscreen-kiosk`.
+**Picture rotated?** Tell me which way, or add a line such as `echo "output DP-2 transform 90"` next to the other `echo "output ..."` lines in `/usr/local/bin/touchscreen-kiosk`.
 
 ### Useful afterwards
 
@@ -191,4 +202,3 @@ libinput list-devices | grep -i -B2 -A6 touch
 
 - Music library (the button is a placeholder).
 - On-screen keyboard.
-- Dimming or sleeping the screen when idle.
