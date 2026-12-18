@@ -99,7 +99,7 @@ The setup has two halves, on two machines:
 - **The page is served from Docker**, like any other service. This folder is mounted into a small nginx container, so updating is `git pull`.
 - **The screen is driven by the Proxmox host**, because a display needs the machine its cable is plugged into. A container or an ordinary VM has no screen. The host gets only a few packages: [Sway](https://swaywm.org) (a small display program, set up here to show exactly one app), `swayidle` (turns the screen off when nobody is using it), Chromium, and a font for Chinese text. No desktop, and no copy of this repo.
 
-> The page and the nginx setup were tested in Chromium at 1920x1080. The kiosk script was tested under Sway 1.9 with two virtual screens (page on the chosen screen only, screen off after the idle time). Debian 12 has Sway 1.7.
+> Running on the real hardware since 2026-12-18: Proxmox VE 8 (Debian 12, Sway 1.7), touchscreen on USB-C (`DP-2`) with a KVM on HDMI.
 
 ### Part 1: serve the page (on the Docker VM)
 
