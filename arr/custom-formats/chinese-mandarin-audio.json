@@ -1,0 +1,15 @@
+{
+  "name": "Chinese: Mandarin audio",
+  "includeCustomFormatWhenRenaming": false,
+  "specifications": [
+    {
+      "name": "Mandarin",
+      "implementation": "ReleaseTitleSpecification",
+      "negate": false,
+      "required": false,
+      "fields": {
+        "value": "(?i)(\\b(Mandarin|Putonghua)\\b|国语|國語|普通话|普通話|国配|國配|国粤|國粵)"
+      }
+    }
+  ]
+}
