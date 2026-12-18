@@ -48,7 +48,10 @@ start_browser() {
   fi
 
   # Restart the browser if it ever exits, without restarting Sway.
-  while true; do
+  # Stop when Sway has gone (the kiosk was stopped or restarted). Without this
+  # check a leftover copy of this loop would keep opening the page in the next
+  # kiosk's browser, over and over.
+  while [ -S "$SWAYSOCK" ]; do
     "$CHROMIUM" \
       --kiosk \
       --ozone-platform=wayland \
