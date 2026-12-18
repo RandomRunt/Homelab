@@ -4,7 +4,7 @@
 # Installed files:
 #   /etc/systemd/system/touchscreen-kiosk.service   this file
 #   /usr/local/bin/touchscreen-kiosk                kiosk.sh
-#   /etc/default/touchscreen-kiosk                  TOUCHSCREEN_URL=http://...
+#   /etc/default/touchscreen-kiosk                  TOUCHSCREEN_URL=http://... and optional settings
 
 [Unit]
 Description=Homelab touchscreen kiosk
@@ -25,11 +25,13 @@ TTYReset=yes
 TTYVHangup=yes
 TTYVTDisallocate=yes
 StandardInput=tty-fail
+# Send messages to the system log, so `journalctl -u touchscreen-kiosk` shows them
+StandardOutput=journal
+StandardError=journal
 UtmpIdentifier=tty1
 UtmpMode=user
 EnvironmentFile=/etc/default/touchscreen-kiosk
-# -s lets you switch to another console with Ctrl+Alt+F2 if you plug in a keyboard
-ExecStart=/usr/bin/cage -s -- /usr/local/bin/touchscreen-kiosk
+ExecStart=/usr/local/bin/touchscreen-kiosk
 Restart=always
 RestartSec=3
 

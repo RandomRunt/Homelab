@@ -73,7 +73,7 @@ Without it the Home Assistant button opens to a "refused to connect" page.
 
 **Jellyfin** normally works as is. If it comes up blank and you run it behind a reverse proxy, check the proxy is not adding an `X-Frame-Options` or `frame-ancestors` header.
 
-**Signing in.** You sign in to each app once and the kiosk browser remembers it. There is no on-screen keyboard yet, so plug in a USB keyboard for the first sign-in. The same applies to typing in Jellyfin's search box.
+**Signing in.** You sign in to each app once and the kiosk browser remembers it. Use the on-screen keyboard, or plug in a USB keyboard.
 
 ## Try it on any computer
 
@@ -91,15 +91,15 @@ The setup has two halves, on two machines:
 ```
  Docker VM                               Proxmox host (the screen plugs in here)
  ┌──────────────────────────┐            ┌──────────────────────────────┐
- │ nginx container          │   http     │ Cage + Chromium, full screen │
+ │ nginx container          │   http     │ Sway + Chromium, full screen │
  │ serves this folder :8080 │ ─────────> │ shows http://docker-vm:8080  │
  └──────────────────────────┘            └──────────────────────────────┘
 ```
 
 - **The page is served from Docker**, like any other service. This folder is mounted into a small nginx container, so updating is `git pull`.
-- **The screen is driven by the Proxmox host**, because a display needs the machine its cable is plugged into. A container or an ordinary VM has no screen. The host gets only three packages: [Cage](https://github.com/cage-kiosk/cage) (a tiny compositor that runs exactly one app), Chromium, and a font for Chinese text. No desktop, and no copy of this repo.
+- **The screen is driven by the Proxmox host**, because a display needs the machine its cable is plugged into. A container or an ordinary VM has no screen. The host gets only a few packages: [Sway](https://swaywm.org) (a small display program, set up here to show exactly one app), `swayidle` (turns the screen off when nobody is using it), Chromium, and a font for Chinese text. No desktop, and no copy of this repo.
 
-> The page and the nginx setup were tested in Chromium at 1920x1080. The kiosk service has not been run on the real hardware yet.
+> Running on the real hardware since 2026-12-18: Proxmox VE 8 (Debian 12, Sway 1.7), touchscreen on USB-C (`DP-2`) with a KVM on HDMI.
 
 ### Part 1: serve the page (on the Docker VM)
 
@@ -138,7 +138,8 @@ Run these as root on the host the screen is plugged into.
 
    ```sh
    apt update
-   apt install cage chromium fonts-noto-cjk curl
+   apt install --no-install-recommends sway swayidle swaybg
+   apt install chromium fonts-noto-cjk curl
    ```
 
 3. Create a user that only runs the kiosk, so the browser never runs as root:
@@ -155,9 +156,23 @@ Run these as root on the host the screen is plugged into.
    chmod +x /usr/local/bin/touchscreen-kiosk
    curl -fsSL $BASE/touchscreen-kiosk.service -o /etc/systemd/system/touchscreen-kiosk.service
    echo 'TOUCHSCREEN_URL=http://<docker VM address>:8080' > /etc/default/touchscreen-kiosk
+
+   mkdir -p /usr/local/share/touchscreen-kiosk/keyboard
+   curl -fsSL $BASE/keyboard/manifest.json -o /usr/local/share/touchscreen-kiosk/keyboard/manifest.json
+   curl -fsSL $BASE/keyboard/keyboard.js -o /usr/local/share/touchscreen-kiosk/keyboard/keyboard.js
    ```
 
-5. Start it, now and on every boot:
+   The last three lines install the on-screen keyboard. Leave them out if you do not want it.
+
+5. If more than one screen is plugged into the host (a KVM or a TV as well as the touchscreen), say which one is the touchscreen. Step 1 listed the names; USB-C screens show up as `DP-…`:
+
+   ```sh
+   echo 'TOUCHSCREEN_OUTPUT=DP-2' >> /etc/default/touchscreen-kiosk
+   ```
+
+   The kiosk then uses only that screen and leaves the others blank. Skip this with a single screen.
+
+6. Start it, now and on every boot:
 
    ```sh
    systemctl daemon-reload
@@ -166,7 +181,11 @@ Run these as root on the host the screen is plugged into.
 
 The page should appear within a few seconds. After a reboot the screen stays black until the Docker VM has started and the page answers, then it appears by itself.
 
-What this changes on the host: the three packages, the `kiosk` user, the three files from step 4, and the first text console (tty1), which the kiosk takes over. With a keyboard plugged in, Ctrl+Alt+F2 still gives a login prompt, and SSH and the Proxmox web interface are not affected. To undo all of it: `systemctl disable --now touchscreen-kiosk`, and the login prompt returns to the screen.
+What this changes on the host: the packages from step 2, the `kiosk` user, the three files from step 4, and the first text console (tty1), which the kiosk takes over. With a keyboard plugged in, Ctrl+Alt+F2 still gives a login prompt (on every screen, Ctrl+Alt+F1 goes back to the kiosk), and SSH and the Proxmox web interface are not affected. To undo all of it: `systemctl disable --now touchscreen-kiosk`, and the login prompt returns to the screen.
+
+**On-screen keyboard.** Tapping a text field in any app brings up a keyboard along the bottom of the screen. **123** switches to numbers and symbols, **▼** hides it, and holding **⌫** keeps deleting. If the field is low on the screen the keyboard appears at the top instead, so it never covers what you are typing. It is English only for now. It is a small Chromium add-on in [`kiosk/keyboard/`](kiosk/keyboard), loaded by the start script. To turn it off, add `TOUCHSCREEN_KEYBOARD=off` to `/etc/default/touchscreen-kiosk` and restart the kiosk.
+
+**Screen sleep.** The screen turns off after 5 minutes without a touch and back on at the next one. That first touch also reaches the page, so tap an empty area to wake it. Playing video keeps the screen awake. To change the time, add a line such as `TOUCHSCREEN_SLEEP_MINUTES=10` to `/etc/default/touchscreen-kiosk` (0 means never) and restart the kiosk.
 
 **Touch not working?** The USB-C cable has to carry USB data as well as video (most portable touchscreens do this over one cable, some need a second USB cable). Check whether the host sees a touch device:
 
@@ -175,7 +194,7 @@ apt install libinput-tools
 libinput list-devices | grep -i -B2 -A6 touch
 ```
 
-**Picture rotated or the wrong size?** Install `wlr-randr` and add a line such as `wlr-randr --output DP-1 --mode 1920x1080 --transform 90` near the top of `/usr/local/bin/touchscreen-kiosk`.
+**Picture rotated?** Add a line such as `echo "output DP-2 transform 90"` next to the other `echo "output ..."` lines in `/usr/local/bin/touchscreen-kiosk`.
 
 ### Useful afterwards
 
@@ -190,5 +209,4 @@ libinput list-devices | grep -i -B2 -A6 touch
 ## Not done yet
 
 - Music library (the button is a placeholder).
-- On-screen keyboard.
-- Dimming or sleeping the screen when idle.
+- Typing Chinese on the on-screen keyboard.
