@@ -32,6 +32,9 @@ UtmpIdentifier=tty1
 UtmpMode=user
 EnvironmentFile=/etc/default/touchscreen-kiosk
 ExecStart=/usr/local/bin/touchscreen-kiosk
+# The kiosk's programs run in the kiosk user's login session, outside this
+# service's own process group, so make sure none are left behind on stop.
+ExecStopPost=-/usr/bin/pkill -KILL -u kiosk
 Restart=always
 RestartSec=3
 
