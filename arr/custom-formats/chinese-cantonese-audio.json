@@ -1,0 +1,15 @@
+{
+  "name": "Chinese: Cantonese audio",
+  "includeCustomFormatWhenRenaming": false,
+  "specifications": [
+    {
+      "name": "Cantonese",
+      "implementation": "ReleaseTitleSpecification",
+      "negate": false,
+      "required": false,
+      "fields": {
+        "value": "(?i)(\\bCantonese\\b|粤语|粵語|粤配|粵配|国粤|國粵)"
+      }
+    }
+  ]
+}
