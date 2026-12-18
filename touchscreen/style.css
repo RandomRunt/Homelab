@@ -180,11 +180,21 @@ svg {
 
 /* ---------- Language switch ---------- */
 
-.language {
+.top-actions {
   position: fixed;
   top: 4rem;
   right: 5rem;
   z-index: 2;
+  display: flex;
+  gap: 1rem;
+}
+
+.top-actions[hidden],
+.language[hidden] {
+  display: none;
+}
+
+.language {
   height: 5rem;
   display: flex;
   align-items: center;

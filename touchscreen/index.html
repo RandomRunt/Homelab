@@ -8,7 +8,11 @@
 </head>
 <body>
   <!-- Language switch for the home and message screens. The app screen has one on its rail. -->
-  <button id="language" class="language" type="button"></button>
+  <div id="top-actions" class="top-actions">
+    <!-- Only shown on the kiosk, where there is something to turn the screen off -->
+    <button id="sleep" class="language" type="button" hidden></button>
+    <button id="language" class="language" type="button"></button>
+  </div>
 
   <!-- Home screen: clock and one big button per app -->
   <main id="home" class="home">
@@ -33,6 +37,7 @@
       <button id="rail-home" class="rail-button" type="button"></button>
       <div id="rail-apps" class="rail-apps"></div>
       <div class="rail-spacer"></div>
+      <button id="rail-sleep" class="rail-button" type="button" hidden></button>
       <button id="rail-language" class="rail-button" type="button"></button>
       <button id="rail-reload" class="rail-button" type="button"></button>
       <div id="rail-time" class="rail-time"></div>
