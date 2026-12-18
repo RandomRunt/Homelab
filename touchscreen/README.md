@@ -186,7 +186,7 @@ apt install libinput-tools
 libinput list-devices | grep -i -B2 -A6 touch
 ```
 
-**Picture rotated?** Tell me which way, or add a line such as `echo "output DP-2 transform 90"` next to the other `echo "output ..."` lines in `/usr/local/bin/touchscreen-kiosk`.
+**Picture rotated?** Add a line such as `echo "output DP-2 transform 90"` next to the other `echo "output ..."` lines in `/usr/local/bin/touchscreen-kiosk`.
 
 ### Useful afterwards
 
