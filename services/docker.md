@@ -14,6 +14,10 @@ TODO
 
 TODO: install method, version, key config, ports.
 
+| Container | Port | What it is |
+|---|---|---|
+| `touchscreen` | 8080 | nginx serving the [touchscreen page](../touchscreen/README.md) from `~/homelab/touchscreen` |
+
 ## Things that have gone wrong
 
 None written up yet. Link incidents here as they happen.
