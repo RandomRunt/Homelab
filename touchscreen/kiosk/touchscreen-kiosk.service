@@ -25,6 +25,9 @@ TTYReset=yes
 TTYVHangup=yes
 TTYVTDisallocate=yes
 StandardInput=tty-fail
+# Send messages to the system log, so `journalctl -u touchscreen-kiosk` shows them
+StandardOutput=journal
+StandardError=journal
 UtmpIdentifier=tty1
 UtmpMode=user
 EnvironmentFile=/etc/default/touchscreen-kiosk
