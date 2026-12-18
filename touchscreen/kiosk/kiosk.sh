@@ -11,8 +11,9 @@
 #                              off. Default 5. 0 = never.
 #   TOUCHSCREEN_KEYBOARD       set to off to disable the on-screen keyboard.
 #
-# This script runs twice: first with no argument to start Sway, then Sway runs
-# it again as "touchscreen-kiosk browser" to start Chromium inside it.
+# This script runs three times: first with no argument to start Sway, then Sway
+# runs it again as "touchscreen-kiosk browser" to start Chromium inside it and
+# as "touchscreen-kiosk watch" to listen for the page's Sleep button.
 
 if [ -z "$TOUCHSCREEN_URL" ]; then
   echo "TOUCHSCREEN_URL is not set. Add it to /etc/default/touchscreen-kiosk" >&2
@@ -40,6 +41,12 @@ start_browser() {
       ;;
   esac
 
+  # Tell the page it is on the kiosk, so it shows the Sleep button.
+  case "$TOUCHSCREEN_URL" in
+    *'#'*) PAGE="$TOUCHSCREEN_URL" ;;
+    *) PAGE="$TOUCHSCREEN_URL#kiosk" ;;
+  esac
+
   # The on-screen keyboard is a small Chromium add-on. Load it if installed.
   KEYBOARD="${TOUCHSCREEN_KEYBOARD_DIR:-/usr/local/share/touchscreen-kiosk/keyboard}"
   KEYBOARD_FLAGS=""
@@ -65,9 +72,21 @@ start_browser() {
       --user-data-dir="$HOME/.config/touchscreen-kiosk" \
       $KEYBOARD_FLAGS \
       $TOUCHSCREEN_CHROMIUM_FLAGS \
-      "$TOUCHSCREEN_URL"
+      "$PAGE"
     echo "chromium exited, starting it again" >&2
     sleep 2
+  done
+}
+
+# The page's Sleep button puts "[sleep]" in the window title for a moment.
+# Sway reports every title change, so watch for that and turn the screen off.
+# Asking swayidle to do it (SIGUSR1 = "act as if idle now") means the next
+# touch wakes the screen, the same as after the idle timeout.
+watch_for_sleep() {
+  swaymsg --raw --monitor --type subscribe '["window"]' | while read -r event; do
+    case "$event" in
+      *'[sleep]'*) pkill -USR1 -u "$(id -u)" -x swayidle ;;
+    esac
   done
 }
 
@@ -102,10 +121,14 @@ start_sway() {
       SLEEP_TARGET="*"
     fi
 
-    if [ "$MINUTES" -gt 0 ] 2>/dev/null && command -v swayidle >/dev/null; then
+    if command -v swayidle >/dev/null; then
       # Turn the screen off after a while without input, and back on at the
-      # next touch. Playing video keeps it awake.
-      echo "exec swayidle -w timeout $((MINUTES * 60)) 'swaymsg \"output $SLEEP_TARGET dpms off\"' resume 'swaymsg \"output $SLEEP_TARGET dpms on\"'"
+      # next touch. Playing video keeps it awake. With the timeout turned off
+      # swayidle still runs, with a wait of weeks, for the Sleep button.
+      if [ "$MINUTES" -gt 0 ] 2>/dev/null; then SECONDS_IDLE=$((MINUTES * 60)); else SECONDS_IDLE=2000000; fi
+      echo "exec swayidle -w timeout $SECONDS_IDLE 'swaymsg \"output $SLEEP_TARGET dpms off\"' resume 'swaymsg \"output $SLEEP_TARGET dpms on\"'"
+
+      echo "exec $SELF watch"
     fi
 
     echo "exec $SELF browser"
@@ -116,5 +139,6 @@ start_sway() {
 
 case "$1" in
   browser) start_browser ;;
+  watch) watch_for_sleep ;;
   *) start_sway ;;
 esac
