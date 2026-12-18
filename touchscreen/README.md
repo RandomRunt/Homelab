@@ -185,7 +185,7 @@ What this changes on the host: the packages from step 2, the `kiosk` user, the t
 
 **On-screen keyboard.** Tapping a text field in any app brings up a keyboard along the bottom of the screen. **123** switches to numbers and symbols, **▼** hides it, and holding **⌫** keeps deleting. If the field is low on the screen the keyboard appears at the top instead, so it never covers what you are typing. It is English only for now. It is a small Chromium add-on in [`kiosk/keyboard/`](kiosk/keyboard), loaded by the start script. To turn it off, add `TOUCHSCREEN_KEYBOARD=off` to `/etc/default/touchscreen-kiosk` and restart the kiosk.
 
-**Screen sleep.** The screen turns off after 5 minutes without a touch and back on at the next one. That first touch also reaches the page, so tap an empty area to wake it. Playing video keeps the screen awake. To change the time, add a line such as `TOUCHSCREEN_SLEEP_MINUTES=10` to `/etc/default/touchscreen-kiosk` (0 means never) and restart the kiosk.
+**Screen sleep.** The screen turns off after 5 minutes without a touch and back on at the next one. The **Sleep** button (top right of the home screen, and on the rail) turns it off straight away. The button only appears on the kiosk, not when you open the page on another computer. That first touch also reaches the page, so tap an empty area to wake it. Playing video keeps the screen awake. To change the time, add a line such as `TOUCHSCREEN_SLEEP_MINUTES=10` to `/etc/default/touchscreen-kiosk` (0 means never) and restart the kiosk.
 
 **Touch not working?** The USB-C cable has to carry USB data as well as video (most portable touchscreens do this over one cable, some need a second USB cable). Check whether the host sees a touch device:
 

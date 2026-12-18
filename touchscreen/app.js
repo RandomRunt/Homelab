@@ -29,6 +29,7 @@
       switchTo: "中文",
       home: "Home",
       reload: "Reload",
+      sleep: "Sleep",
       checking: "Checking…",
       ready: "Ready",
       notResponding: "Not responding",
@@ -45,6 +46,7 @@
       switchTo: "English",
       home: "主页",
       reload: "刷新",
+      sleep: "熄屏",
       checking: "检查中…",
       ready: "正常",
       notResponding: "无响应",
@@ -72,6 +74,8 @@
       '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg>',
     reload:
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>',
+    moon:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/></svg>',
     globe:
       '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.500c2.5 2.5 3.5 5.5 3.5 8.500s-1 6-3.5 8.500c-2.5-2.5-3.5-5.5-3.5-8.500s1-6 3.5-8.500z"/></svg>',
   };
@@ -86,6 +90,9 @@
     railHome: $("rail-home"),
     railApps: $("rail-apps"),
     railLanguage: $("rail-language"),
+    topActions: $("top-actions"),
+    sleep: $("sleep"),
+    railSleep: $("rail-sleep"),
     railReload: $("rail-reload"),
     railTime: $("rail-time"),
     stage: $("stage"),
@@ -161,6 +168,10 @@
     el.language.querySelector("span").textContent = s.switchTo;
     el.railLanguage.innerHTML = icon("globe") + "<span></span>";
     el.railLanguage.querySelector("span").textContent = s.switchTo;
+    el.sleep.innerHTML = icon("moon") + "<span></span>";
+    el.sleep.querySelector("span").textContent = s.sleep;
+    el.railSleep.innerHTML = icon("moon") + "<span></span>";
+    el.railSleep.querySelector("span").textContent = s.sleep;
     el.railHome.innerHTML = icon("house") + "<span></span>";
     el.railHome.querySelector("span").textContent = s.home;
     el.railReload.innerHTML = icon("reload") + "<span></span>";
@@ -306,7 +317,7 @@
     el.confetti.textContent = "";
     currentId = null;
     el.app.hidden = true;
-    el.language.hidden = false;
+    el.topActions.hidden = false;
     el.home.hidden = false;
     refreshStatuses();
   }
@@ -318,7 +329,7 @@
     if (!app || !app.url) return;
     currentId = id;
     el.home.hidden = true;
-    el.language.hidden = true; // the rail has its own language button
+    el.topActions.hidden = true; // the rail has its own language and sleep buttons
     el.app.hidden = false;
 
     el.railApps.querySelectorAll(".rail-button").forEach((b) => {
@@ -394,6 +405,30 @@
     }
     el.notice.hidden = false;
   }
+
+  // ---------- Screen sleep ----------
+
+  // A web page cannot switch a screen off by itself. On the kiosk, the start
+  // script watches this page's title and turns the screen off when "[sleep]"
+  // appears in it. The kiosk opens the page with #kiosk on the end of the
+  // address, which is how the page knows to show the button.
+  const PAGE_TITLE = document.title;
+  const canSleep = /(^#|&)kiosk\b/.test(location.hash) || config.sleepButton === true || local.sleepButton === true;
+
+  function sleepScreen() {
+    // Wait for the finger to lift, or the tap itself would wake the screen again.
+    setTimeout(() => {
+      document.title = PAGE_TITLE + " [sleep]";
+      setTimeout(() => {
+        document.title = PAGE_TITLE;
+      }, 1500);
+    }, 500);
+  }
+
+  el.sleep.hidden = !canSleep;
+  el.railSleep.hidden = !canSleep;
+  el.sleep.addEventListener("click", sleepScreen);
+  el.railSleep.addEventListener("click", sleepScreen);
 
   // ---------- Start ----------
 
