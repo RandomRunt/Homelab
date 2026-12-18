@@ -250,14 +250,31 @@
     fireKey("keyup", "Backspace", "Backspace", 8);
   }
 
+  // What a real Enter key does in a single-line field: press the form's
+  // submit button if it has one, or submit a form that has only one text
+  // field. Anything else is left to the app, which has already been sent the
+  // key press. Submitting in other cases would reload the page.
+  function submitLikeEnter(el) {
+    const form = el.form;
+    if (!form) return;
+    const button = Array.from(form.elements).find((item) =>
+      (item instanceof HTMLButtonElement && item.type === "submit") ||
+      (item instanceof HTMLInputElement && (item.type === "submit" || item.type === "image")));
+    if (button) {
+      if (!button.disabled) button.click();
+      return;
+    }
+    const textFields = Array.from(form.elements).filter((item) =>
+      item instanceof HTMLInputElement && TEXT_INPUT_TYPES.has(item.type));
+    if (textFields.length === 1) form.requestSubmit();
+  }
+
   function enter() {
     const el = target;
     const proceed = fireKey("keydown", "Enter", "Enter", 13) && fireKey("keypress", "Enter", "Enter", 13);
     if (proceed && el.isConnected) {
       if (el instanceof HTMLInputElement) {
-        if (el.form) {
-          if (el.form.requestSubmit) el.form.requestSubmit(); else el.form.submit();
-        }
+        submitLikeEnter(el);
       } else if (!document.execCommand("insertLineBreak", false)) {
         insertText("\n");
       }
