@@ -78,7 +78,7 @@ A custom home screen for the 1080p touchscreen on the server's USB-C video outpu
 
 ## Arr stack
 
-Radarr, Prowlarr, qBittorrent, Bazarr and Seerr on the Docker VM, feeding two Jellyfin libraries: Western films and Chinese-language films (Mandarin and Cantonese), with English and Chinese subtitles. Media lives on TrueNAS. Setup is in [arr/README.md](arr/README.md).
+Radarr, Sonarr, Prowlarr, qBittorrent, Bazarr and Seerr on the Docker VM, feeding Jellyfin libraries for movies, shows, Chinese-language movies and shows (Mandarin and Cantonese), and anime, with English and Chinese subtitles. Media lives on TrueNAS. Setup is in [arr/README.md](arr/README.md).
 
 
 ## Network
