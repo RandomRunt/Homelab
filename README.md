@@ -128,4 +128,4 @@ TODO: Jenkins, Telegraf and VictoriaMetrics pages still need writing.
 
 Stuff I broke and how I fixed it. Copy [the template](incidents/TEMPLATE.md) to start a new one.
 
-- None written up yet.
+- [AdGuard LXC ate every free IP on the network](incidents/adguard-dhcp-ip-exhaustion.md)
