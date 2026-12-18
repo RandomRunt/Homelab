@@ -73,7 +73,7 @@ Without it the Home Assistant button opens to a "refused to connect" page.
 
 **Jellyfin** normally works as is. If it comes up blank and you run it behind a reverse proxy, check the proxy is not adding an `X-Frame-Options` or `frame-ancestors` header.
 
-**Signing in.** You sign in to each app once and the kiosk browser remembers it. There is no on-screen keyboard yet, so plug in a USB keyboard for the first sign-in. The same applies to typing in Jellyfin's search box.
+**Signing in.** You sign in to each app once and the kiosk browser remembers it. Use the on-screen keyboard, or plug in a USB keyboard.
 
 ## Try it on any computer
 
@@ -156,7 +156,13 @@ Run these as root on the host the screen is plugged into.
    chmod +x /usr/local/bin/touchscreen-kiosk
    curl -fsSL $BASE/touchscreen-kiosk.service -o /etc/systemd/system/touchscreen-kiosk.service
    echo 'TOUCHSCREEN_URL=http://<docker VM address>:8080' > /etc/default/touchscreen-kiosk
+
+   mkdir -p /usr/local/share/touchscreen-kiosk/keyboard
+   curl -fsSL $BASE/keyboard/manifest.json -o /usr/local/share/touchscreen-kiosk/keyboard/manifest.json
+   curl -fsSL $BASE/keyboard/keyboard.js -o /usr/local/share/touchscreen-kiosk/keyboard/keyboard.js
    ```
+
+   The last three lines install the on-screen keyboard. Leave them out if you do not want it.
 
 5. If more than one screen is plugged into the host (a KVM or a TV as well as the touchscreen), say which one is the touchscreen. Step 1 listed the names; USB-C screens show up as `DP-…`:
 
@@ -176,6 +182,8 @@ Run these as root on the host the screen is plugged into.
 The page should appear within a few seconds. After a reboot the screen stays black until the Docker VM has started and the page answers, then it appears by itself.
 
 What this changes on the host: the packages from step 2, the `kiosk` user, the three files from step 4, and the first text console (tty1), which the kiosk takes over. With a keyboard plugged in, Ctrl+Alt+F2 still gives a login prompt (on every screen, Ctrl+Alt+F1 goes back to the kiosk), and SSH and the Proxmox web interface are not affected. To undo all of it: `systemctl disable --now touchscreen-kiosk`, and the login prompt returns to the screen.
+
+**On-screen keyboard.** Tapping a text field in any app brings up a keyboard along the bottom of the screen. **123** switches to numbers and symbols, **▼** hides it, and holding **⌫** keeps deleting. If the field is low on the screen the keyboard appears at the top instead, so it never covers what you are typing. It is English only for now. It is a small Chromium add-on in [`kiosk/keyboard/`](kiosk/keyboard), loaded by the start script. To turn it off, add `TOUCHSCREEN_KEYBOARD=off` to `/etc/default/touchscreen-kiosk` and restart the kiosk.
 
 **Screen sleep.** The screen turns off after 5 minutes without a touch and back on at the next one. That first touch also reaches the page, so tap an empty area to wake it. Playing video keeps the screen awake. To change the time, add a line such as `TOUCHSCREEN_SLEEP_MINUTES=10` to `/etc/default/touchscreen-kiosk` (0 means never) and restart the kiosk.
 
@@ -201,4 +209,4 @@ libinput list-devices | grep -i -B2 -A6 touch
 ## Not done yet
 
 - Music library (the button is a placeholder).
-- On-screen keyboard.
+- Typing Chinese on the on-screen keyboard.

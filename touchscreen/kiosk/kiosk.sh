@@ -9,6 +9,7 @@
 #                              left blank. Unset = use every connected screen.
 #   TOUCHSCREEN_SLEEP_MINUTES  minutes without a touch before the screen turns
 #                              off. Default 5. 0 = never.
+#   TOUCHSCREEN_KEYBOARD       set to off to disable the on-screen keyboard.
 #
 # This script runs twice: first with no argument to start Sway, then Sway runs
 # it again as "touchscreen-kiosk browser" to start Chromium inside it.
@@ -39,6 +40,13 @@ start_browser() {
       ;;
   esac
 
+  # The on-screen keyboard is a small Chromium add-on. Load it if installed.
+  KEYBOARD="${TOUCHSCREEN_KEYBOARD_DIR:-/usr/local/share/touchscreen-kiosk/keyboard}"
+  KEYBOARD_FLAGS=""
+  if [ "${TOUCHSCREEN_KEYBOARD:-on}" != "off" ] && [ -f "$KEYBOARD/manifest.json" ]; then
+    KEYBOARD_FLAGS="--load-extension=$KEYBOARD --disable-features=DisableLoadExtensionCommandLineSwitch"
+  fi
+
   # Restart the browser if it ever exits, without restarting Sway.
   while true; do
     "$CHROMIUM" \
@@ -52,6 +60,7 @@ start_browser() {
       --overscroll-history-navigation=0 \
       --autoplay-policy=no-user-gesture-required \
       --user-data-dir="$HOME/.config/touchscreen-kiosk" \
+      $KEYBOARD_FLAGS \
       $TOUCHSCREEN_CHROMIUM_FLAGS \
       "$TOUCHSCREEN_URL"
     echo "chromium exited, starting it again" >&2
