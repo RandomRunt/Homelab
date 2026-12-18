@@ -1,0 +1,97 @@
+# Arr stack: movies, shows, Chinese movies and shows, and anime. Runs on the Docker VM (103).
+#
+#   cd arr
+#   cp .env.example .env      # then edit it
+#   docker compose up -d
+#
+# Full setup, including the TrueNAS share and the Jellyfin libraries, is in README.md.
+#
+# Two kinds of storage:
+#   ./config/<app>  App settings and databases. Keep these on the VM's own disk.
+#                   They are SQLite databases and break on NFS.
+#   ${DATA_ROOT}    The TrueNAS media share, mounted on the VM (default /mnt/data).
+#                   Every app sees it as /data, so downloads and the library are on
+#                   the same filesystem and Radarr/Sonarr can hardlink instead of copying.
+#
+# Jellyfin is not in here. It stays in its own LXC (104) and reads the same share.
+
+x-common: &common
+  restart: unless-stopped
+  environment: &env
+    PUID: ${PUID:-1000}
+    PGID: ${PGID:-1000}
+    TZ: ${TZ:-Australia/Sydney}
+    UMASK: "002"
+
+services:
+  radarr:
+    <<: *common
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    ports:
+      - "7878:7878"
+    volumes:
+      - ./config/radarr:/config
+      - ${DATA_ROOT:-/mnt/data}:/data
+
+  sonarr:
+    <<: *common
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    ports:
+      - "8989:8989"
+    volumes:
+      - ./config/sonarr:/config
+      - ${DATA_ROOT:-/mnt/data}:/data
+
+  prowlarr:
+    <<: *common
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    ports:
+      - "9696:9696"
+    volumes:
+      - ./config/prowlarr:/config
+
+  qbittorrent:
+    <<: *common
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    environment:
+      <<: *env
+      # 8080 is taken on this VM by the touchscreen page, so the web UI is on 8081.
+      WEBUI_PORT: "8081"
+      TORRENTING_PORT: ${TORRENT_PORT:-6881}
+    ports:
+      - "8081:8081"
+      - "${TORRENT_PORT:-6881}:${TORRENT_PORT:-6881}"
+      - "${TORRENT_PORT:-6881}:${TORRENT_PORT:-6881}/udp"
+    volumes:
+      - ./config/qbittorrent:/config
+      - ${DATA_ROOT:-/mnt/data}:/data
+
+  bazarr:
+    <<: *common
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    ports:
+      - "6767:6767"
+    volumes:
+      - ./config/bazarr:/config
+      - ${DATA_ROOT:-/mnt/data}:/data
+
+  # Request page for the family. Seerr is the merged Overseerr + Jellyseerr project
+  # and has a Simplified and Traditional Chinese interface.
+  # It runs as UID 1000 and ignores PUID/PGID, so ./config/seerr must be owned by 1000.
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    init: true
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Australia/Sydney}
+      LOG_LEVEL: info
+    ports:
+      - "5055:5055"
+    volumes:
+      - ./config/seerr:/app/config

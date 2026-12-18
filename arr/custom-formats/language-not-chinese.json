@@ -1,0 +1,15 @@
+{
+  "name": "Language: Not Chinese",
+  "includeCustomFormatWhenRenaming": false,
+  "specifications": [
+    {
+      "name": "Not Chinese",
+      "implementation": "LanguageSpecification",
+      "negate": true,
+      "required": false,
+      "fields": {
+        "value": 10
+      }
+    }
+  ]
+}
