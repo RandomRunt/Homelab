@@ -16,7 +16,7 @@ TODO: install method, version, key config, ports.
 
 ## Things that have gone wrong
 
-None written up yet. Link incidents here as they happen.
+- [AdGuard LXC ate every free IP on the network](../incidents/adguard-dhcp-ip-exhaustion.md). Fixed by setting a static IP.
 
 ## Notes / TODO
 
