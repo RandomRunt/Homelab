@@ -124,6 +124,11 @@ TODO: Jenkins, Telegraf and VictoriaMetrics pages still need writing.
 - NUT on a Raspberry Pi to talk with UPS
 
 
+## Agent tooling
+
+Coding agents here use RTK, Ponytail and Graphify. What they do and how to install them: [docs/agent-tooling.md](docs/agent-tooling.md).
+
+
 ## Incidents
 
 Stuff I broke and how I fixed it. Copy [the template](incidents/TEMPLATE.md) to start a new one.
