@@ -52,6 +52,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if command -v skillspector >/dev/null 2>&1; then py=$(command -v python3 || command -v python); \"$py\" \"$CLAUDE_PROJECT_DIR/tools/skill-guard/skill_guard.py\" --hook; fi",
+            "timeout": 120
+          }
+        ]
       }
     ]
   }
