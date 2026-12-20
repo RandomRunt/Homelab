@@ -1,6 +1,7 @@
 # Homelab: notes for coding agents
 
-This repo uses three agent tools: RTK, Ponytail and Graphify. The hooks and the
+This repo uses three agent tools: RTK, Ponytail and Graphify, and checks skills with
+NVIDIA SkillSpector (`tools/skill-guard/`). The hooks and the
 Ponytail plugin are wired up in `.claude/settings.json`; each hook does nothing
 if its tool isn't installed. Setup steps are in `docs/agent-tooling.md`.
 
@@ -11,6 +12,12 @@ Follow its ladder: reuse what's in the repo, the standard library or the
 platform before writing new code, and never cut validation, error handling,
 security or accessibility. Use `/ponytail-review` before opening a PR.
 If the plugin isn't loaded, still follow those rules.
+
+## SkillSpector: skill checks
+
+If a session starts with a `skill-guard:` line saying a skill was flagged, tell the user
+which skill and where the report is before using that skill. Before installing or
+proposing a new skill, scan it: `python tools/skill-guard/skill_guard.py <skill folder>`.
 
 ## RTK: command output
 
