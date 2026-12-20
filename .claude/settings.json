@@ -1,4 +1,7 @@
 {
+  "env": {
+    "GRAPHIFY_OUT": "agents/graphify-out"
+  },
   "extraKnownMarketplaces": {
     "ponytail": {
       "source": {
@@ -58,7 +61,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if command -v skillspector >/dev/null 2>&1; then py=$(command -v python3 || command -v python); \"$py\" \"$CLAUDE_PROJECT_DIR/tools/skill-guard/skill_guard.py\" --hook; fi",
+            "command": "if command -v skillspector >/dev/null 2>&1; then py=$(command -v python3 || command -v python); \"$py\" \"$CLAUDE_PROJECT_DIR/agents/skill-guard/skill_guard.py\" --hook; fi",
             "timeout": 120
           }
         ]

@@ -129,7 +129,7 @@ TODO: Jenkins, Telegraf and VictoriaMetrics pages still need writing.
 
 ## Agent tooling
 
-Coding agents here use RTK, Ponytail and Graphify. What they do and how to install them: [docs/agent-tooling.md](docs/agent-tooling.md).
+Coding agents here use RTK, Ponytail and Graphify. What they do and how to install them: [agents/README.md](agents/README.md).
 
 
 ## Incidents
