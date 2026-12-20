@@ -17,6 +17,9 @@ This [HomeLab](https://en.wikipedia.org/wiki/Home_server) project has provided a
 
 ## Hardware
 
+<!-- Swap docs/images/hardware.jpg for a photo of your rack (keep the same file name). -->
+<p align="center"><img src="docs/images/hardware.jpg" width="600" alt="Photo of the homelab hardware"></p>
+
 **Main Server and NAS**
 
 `pve_main` - **Aoostar WTR Pro**
@@ -61,14 +64,14 @@ I've only written up the stuff that runs the network and the infra. There's othe
 
 | Service | Runs as | What I use it for |
 |---|---|---|
-| [Proxmox VE](services/proxmox.md) | Host `pve` | Hypervisor for everything below |
-| [OPNsense](services/opnsense.md) | VM 112 | Firewall and router |
-| [WireGuard](services/wireguard.md) | LXC 100 | VPN back into the network |
-| [Tailscale](services/tailscale.md) | LXC 109 | Mesh VPN for remote access |
-| [AdGuard Home](services/adguard.md) | LXC 106 | DNS and ad blocking |
-| [Cloudflare DDNS](services/cloudflare-ddns.md) | LXC 101 | Keeps my DNS pointed at my home IP |
-| [TrueNAS Scale](services/truenas.md) | VM 105 | NAS / file storage |
-| [Docker](services/docker.md) | VM 103 | Containers that don't get their own LXC |
+| <img src="docs/logos/proxmox.svg" width="20" height="20" alt="Proxmox VE logo"> [Proxmox VE](services/proxmox.md) | Host `pve` | Hypervisor for everything below |
+| <img src="docs/logos/opnsense.svg" width="20" height="20" alt="OPNsense logo"> [OPNsense](services/opnsense.md) | VM 112 | Firewall and router |
+| <img src="docs/logos/wireguard.svg" width="20" height="20" alt="WireGuard logo"> [WireGuard](services/wireguard.md) | LXC 100 | VPN back into the network |
+| <img src="docs/logos/tailscale.svg" width="20" height="20" alt="Tailscale logo"> [Tailscale](services/tailscale.md) | LXC 109 | Mesh VPN for remote access |
+| <img src="docs/logos/adguard-home.svg" width="20" height="20" alt="AdGuard Home logo"> [AdGuard Home](services/adguard.md) | LXC 106 | DNS and ad blocking |
+| <img src="docs/logos/cloudflare.svg" width="20" height="20" alt="Cloudflare DDNS logo"> [Cloudflare DDNS](services/cloudflare-ddns.md) | LXC 101 | Keeps my DNS pointed at my home IP |
+| <img src="docs/logos/truenas-scale.svg" width="20" height="20" alt="TrueNAS Scale logo"> [TrueNAS Scale](services/truenas.md) | VM 105 | NAS / file storage |
+| <img src="docs/logos/docker.svg" width="20" height="20" alt="Docker logo"> [Docker](services/docker.md) | VM 103 | Containers that don't get their own LXC |
 
 
 ## Touchscreen
@@ -100,12 +103,12 @@ TODO: what gets backed up, where to, how often, and the last time I actually tes
 
 | Area | Guide | Purpose |
 | --- | --- | --- |
-| Virtualisation | [Proxmox](services/proxmox.md) | Hosts and three-node cluster |
-| Networking | [OPNsense](services/opnsense.md) | Router/firewall plan |
-| Remote access | [WireGuard](services/wireguard.md) | VPN access |
-| Containers | [Docker](services/docker.md) | Application hosting |
-| Automation | [[Jenkins_Setup]] | CI/CD |
-| Monitoring | [[Telegraf_Config]], [[VictoriaMetrics_Config]] | Metrics collection and storage |
+| Virtualisation | <img src="docs/logos/proxmox.svg" width="20" height="20" alt="Proxmox logo"> [Proxmox](services/proxmox.md) | Hosts and three-node cluster |
+| Networking | <img src="docs/logos/opnsense.svg" width="20" height="20" alt="OPNsense logo"> [OPNsense](services/opnsense.md) | Router/firewall plan |
+| Remote access | <img src="docs/logos/wireguard.svg" width="20" height="20" alt="WireGuard logo"> [WireGuard](services/wireguard.md) | VPN access |
+| Containers | <img src="docs/logos/docker.svg" width="20" height="20" alt="Docker logo"> [Docker](services/docker.md) | Application hosting |
+| Automation | <img src="docs/logos/jenkins.svg" width="20" height="20" alt="Jenkins logo"> [[Jenkins_Setup]] | CI/CD |
+| Monitoring | <img src="docs/logos/telegraf.svg" width="20" height="20" alt="Telegraf logo"> [[Telegraf_Config]], <img src="docs/logos/victoriametrics.svg" width="20" height="20" alt="VictoriaMetrics logo"> [[VictoriaMetrics_Config]] | Metrics collection and storage |
 
 TODO: Jenkins, Telegraf and VictoriaMetrics pages still need writing.
 
