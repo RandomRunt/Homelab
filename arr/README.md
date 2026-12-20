@@ -4,14 +4,16 @@ Finds, downloads, renames and subtitles movies and shows, and sorts them into Je
 
 | App | What it does | Runs on | Address |
 |---|---|---|---|
-| Radarr | Movies: keeps the list, picks releases, renames and files them | Docker VM 103 | http://<docker-vm-ip>:7878 |
-| Sonarr | Shows and anime: same job for series | Docker VM 103 | http://<docker-vm-ip>:8989 |
-| Prowlarr | Manages indexers in one place and pushes them to Radarr and Sonarr | Docker VM 103 | http://<docker-vm-ip>:9696 |
-| qBittorrent | Download client | Docker VM 103 | http://<docker-vm-ip>:8081 |
-| Bazarr | Fetches English and Chinese subtitles | Docker VM 103 | http://<docker-vm-ip>:6767 |
-| Seerr | Request page for the family (has a Chinese interface) | Docker VM 103 | http://<docker-vm-ip>:5055 |
-| Jellyfin | Plays it all | LXC 104 (already there) | http://<jellyfin-ip>:8096 |
-| TrueNAS | Holds the files | VM 105 | <truenas-ip> |
+| Radarr | Movies: keeps the list, picks releases, renames and files them | Docker VM 103 | `http://<docker-vm-ip>:7878` |
+| Sonarr | Shows and anime: same job for series | Docker VM 103 | `http://<docker-vm-ip>:8989` |
+| Prowlarr | Manages indexers in one place and pushes them to Radarr and Sonarr | Docker VM 103 | `http://<docker-vm-ip>:9696` |
+| qBittorrent | Download client | Docker VM 103 | `http://<docker-vm-ip>:8081` |
+| Bazarr | Fetches English and Chinese subtitles | Docker VM 103 | `http://<docker-vm-ip>:6767` |
+| Seerr | Request page for the family (has a Chinese interface) | Docker VM 103 | `http://<docker-vm-ip>:5055` |
+| Jellyfin | Plays it all | LXC 104 (already there) | `http://<jellyfin-ip>:8096` |
+| TrueNAS | Holds the files | VM 105 | `<truenas-ip>` |
+
+Swap each `<...-ip>` for that machine's address on your network. The real addresses are kept out of this public repo.
 
 qBittorrent's web UI is on 8081 because the touchscreen page already uses 8080 on this VM.
 
