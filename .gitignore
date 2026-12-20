@@ -1,4 +1,6 @@
 # graphify: commit graph.json and GRAPH_REPORT.md, keep the rest local
-graphify-out/*
-!graphify-out/graph.json
-!graphify-out/GRAPH_REPORT.md
+agents/graphify-out/*
+!agents/graphify-out/graph.json
+!agents/graphify-out/GRAPH_REPORT.md
+# a graphify run without GRAPHIFY_OUT=agents/graphify-out lands here; never commit it
+/graphify-out/
