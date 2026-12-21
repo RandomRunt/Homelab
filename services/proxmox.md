@@ -22,7 +22,7 @@ RAID / ZFS layout: TODO
 
 ## Cluster and quorum
 
-Three node cluster on `pve1`, `pve2` and `pve3`.
+Three node cluster on `pve1`, `pve2` and `pve3`. To reinstall one of them over the network, see [pxe/README.md](../pxe/README.md).
 
 TODO: how `pve` fits in, and how quorum is handled.
 
