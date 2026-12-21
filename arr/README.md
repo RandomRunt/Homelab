@@ -4,18 +4,20 @@ Finds, downloads, renames and subtitles movies and shows, and sorts them into Je
 
 | App | What it does | Runs on | Address |
 |---|---|---|---|
-| Radarr | Movies: keeps the list, picks releases, renames and files them | Docker VM 103 | `http://<docker-vm-ip>:7878` |
-| Sonarr | Shows and anime: same job for series | Docker VM 103 | `http://<docker-vm-ip>:8989` |
-| Prowlarr | Manages indexers in one place and pushes them to Radarr and Sonarr | Docker VM 103 | `http://<docker-vm-ip>:9696` |
-| qBittorrent | Download client | Docker VM 103 | `http://<docker-vm-ip>:8081` |
-| Bazarr | Fetches English and Chinese subtitles | Docker VM 103 | `http://<docker-vm-ip>:6767` |
-| Seerr | Request page for the family (has a Chinese interface) | Docker VM 103 | `http://<docker-vm-ip>:5055` |
+| Radarr | Movies: keeps the list, picks releases, renames and files them | Docker VM 103 | `http://<radarr-ip>:7878` |
+| Sonarr | Shows and anime: same job for series | Docker VM 103 | `http://<sonarr-ip>:8989` |
+| Prowlarr | Manages indexers in one place and pushes them to Radarr and Sonarr | Docker VM 103 | `http://<prowlarr-ip>:9696` |
+| qBittorrent | Download client | Docker VM 103 | `http://<qbittorrent-ip>:8081` |
+| Bazarr | Fetches English and Chinese subtitles | Docker VM 103 | `http://<bazarr-ip>:6767` |
+| Seerr | Request page for the family (has a Chinese interface) | Docker VM 103 | `http://<seerr-ip>:5055` |
 | Jellyfin | Plays it all | LXC 104 (already there) | `http://<jellyfin-ip>:8096` |
 | TrueNAS | Holds the files | VM 105 | `<truenas-ip>` |
 
 Swap each `<...-ip>` for that machine's address on your network. The real addresses are kept out of this public repo.
 
-qBittorrent's web UI is on 8081 because the touchscreen page already uses 8080 on this VM.
+Each app has its own static IP on the home LAN (a Docker macvlan network); set them in `.env`. Pick addresses outside the router's DHCP pool, and add them to the router's list so nothing else takes them. The Docker VM itself can't open these addresses (a macvlan limit), but every other machine can.
+
+qBittorrent's web UI stays on 8081, as it was when it shared the VM's address with the touchscreen page.
 
 Only download things you have the right to. That covers your own disc rips, public domain and Creative Commons films, and whatever your indexer or Usenet provider is licensed to give you. Nothing in here points at any particular source.
 
