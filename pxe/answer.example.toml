@@ -1,5 +1,5 @@
 # Copy to answer.toml and fill in the <...> parts. answer.toml stays out of git
-# (it has your password hash). {{...}} parts are filled per node from pxe.toml.
+# (it has your password hash). {{...}} parts are filled per node from nodes.txt by build.sh.
 # All keys: https://pve.proxmox.com/wiki/Automated_Installation
 
 [global]

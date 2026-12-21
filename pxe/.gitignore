@@ -1,4 +1,6 @@
-pxe.toml
+nodes.txt
+server.env
 answer.toml
 out/
-__pycache__/
+config/
+assets/

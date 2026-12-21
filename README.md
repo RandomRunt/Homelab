@@ -76,7 +76,7 @@ I've only written up the stuff that runs the network and the infra. There's othe
 
 ## Reinstalling the cluster nodes
 
-The Lenovo Tiny nodes reinstall Proxmox over the network with no USB stick: a small Python PXE server hands each node its own install answers. Steps are in [pxe/README.md](pxe/README.md).
+The Lenovo Tiny nodes reinstall Proxmox over the network with no USB stick: netboot.xyz on the Docker VM boots each node into Proxmox's automated installer, and Wake-on-LAN from `pve` powers them on. Steps are in [pxe/README.md](pxe/README.md).
 
 ## Touchscreen
 

@@ -1,0 +1,8 @@
+# Copy to nodes.txt and fill in. nodes.txt stays out of git (it has your addresses).
+# One line per node: hostname, address/prefix, MAC address of its network port, install disk.
+# MAC is on the sticker under the case, or in BIOS: Main / System Summary.
+# Disk is nvme0n1 for an NVMe drive, sda for a SATA one (check with lsblk if unsure).
+
+pve1  TODO-pve1-ip/24  TODO-pve1-mac  nvme0n1
+pve2  TODO-pve2-ip/24  TODO-pve2-mac  nvme0n1
+pve3  TODO-pve3-ip/24  TODO-pve3-mac  nvme0n1

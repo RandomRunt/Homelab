@@ -1,0 +1,16 @@
+# netboot.xyz on the Docker VM. Start with: docker compose up -d
+services:
+  netbootxyz:
+    image: ghcr.io/netbootxyz/netbootxyz
+    container_name: netbootxyz
+    environment:
+      - PUID=1000   # match the owner of ./config and ./assets (id -u)
+      - PGID=1000   # id -g
+    volumes:
+      - ./config:/config   # menus, local-vars.ipxe, the MAC-*.ipxe files
+      - ./assets:/assets   # Proxmox kernel and initrd per node
+    ports:
+      - 3000:3000      # web UI
+      - 69:69/udp      # TFTP
+      - 8081:80        # asset web server (8080 is the touchscreen page)
+    restart: unless-stopped
