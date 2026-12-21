@@ -74,6 +74,10 @@ I've only written up the stuff that runs the network and the infra. There's othe
 | <img src="docs/logos/docker.svg" width="20" height="20" alt="Docker logo"> [Docker](services/docker.md) | VM 103 | Containers that don't get their own LXC |
 
 
+## Reinstalling the cluster nodes
+
+The Lenovo Tiny nodes reinstall Proxmox over the network with no USB stick: a small Python PXE server hands each node its own install answers. Steps are in [pxe/README.md](pxe/README.md).
+
 ## Touchscreen
 
 A custom home screen for the 1080p touchscreen on the server's USB-C video output, with buttons for Home Assistant and Jellyfin. Setup is in [touchscreen/README.md](touchscreen/README.md).

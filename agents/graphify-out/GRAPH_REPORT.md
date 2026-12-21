@@ -1,17 +1,17 @@
-# Graph Report - Homelab  (2026-12-20)
+# Graph Report - Homelab  (2026-12-21)
 
 ## Corpus Check
-- 35 files · ~15,985 words
+- 38 files · ~19,350 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 6 file(s) not represented in the graph (top: (none) 3, .example 1, .service 1)
+- Unclassified: 9 file(s) not represented in the graph (top: (none) 4, .toml 2, .example 1)
 
 ## Summary
-- 273 nodes · 375 edges · 22 communities (20 shown, 2 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 9 edges (avg confidence: 0.85)
+- 340 nodes · 508 edges · 25 communities (22 shown, 3 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 13 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6f03b034`
+- Built from commit: `6c27fc49`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,7 +20,7 @@
 - README.md
 - app.js
 - keyboard.js
-- Arr stack: movies, shows, Chinese, anime
+- pxe_server.py
 - skill_guard.py
 - YYYY-MM-DD: Short title of what broke
 - About Me
@@ -33,38 +33,42 @@
 - OPNsense
 - TrueNAS Scale
 - logos/README.md
+- PXE install: Proxmox VE on the Lenovo Tiny nodes
 - manifest.json
 - kiosk.sh
+- TODO date: AdGuard LXC ate every free IP on the network
 - Homelab: notes for coding agents
-- Docker
+- render_answer
+- WireGuard
 
 ## God Nodes (most connected - your core abstractions)
-1. `Arr stack: movies, shows, Chinese, anime` - 14 edges
-2. `main()` - 11 edges
-3. `About Me` - 11 edges
+1. `proxy_reply()` - 11 edges
+2. `serve()` - 11 edges
+3. `main()` - 11 edges
 4. `applyLanguage()` - 9 edges
 5. `press()` - 9 edges
-6. `scan()` - 8 edges
-7. `seerr` - 8 edges
-8. `buildTile()` - 8 edges
-9. `YYYY-MM-DD: Short title of what broke` - 8 edges
-10. `TODO date: AdGuard LXC ate every free IP on the network` - 8 edges
+6. `append_cpio()` - 8 edges
+7. `buildTile()` - 8 edges
+8. `scan()` - 8 edges
+9. `seerr` - 8 edges
+10. `build()` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
-- None detected - all connections are within the same source files.
+- `5. Build the boot files` --references--> `serve()`  [INFERRED]
+  pxe/README.md → pxe/pxe_server.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (22 total, 2 thin omitted)
+## Communities (25 total, 3 thin omitted)
 
 ### Community 0 - "TZ"
 Cohesion: 0.06
 Nodes (45): container_name, environment, image, ports, restart, volumes, PGID, PUID (+37 more)
 
 ### Community 1 - "README.md"
-Cohesion: 0.06
-Nodes (24): Agent tooling: RTK, Ponytail, Graphify, SkillSpector, Checking skills with SkillSpector, Keeping the graph fresh, One-time setup on your machine, How I fixed it, Impact, Summary, Timeline (+16 more)
+Cohesion: 0.05
+Nodes (31): Agent tooling: RTK, Ponytail, Graphify, SkillSpector, Checking skills with SkillSpector, Keeping the graph fresh, One-time setup on your machine, Where the agent files live, 10. Jellyfin (LXC 104), 11. Seerr, 1. Storage on TrueNAS (+23 more)
 
 ### Community 2 - "app.js"
 Cohesion: 0.25
@@ -74,12 +78,12 @@ Nodes (19): applyLanguage(), buildRailButton(), buildTile(), closeApp(), findApp
 Cohesion: 0.25
 Nodes (19): backspace(), build(), deepActiveElement(), dock(), enter(), fireKey(), hide(), insertText() (+11 more)
 
-### Community 4 - "Arr stack: movies, shows, Chinese, anime"
-Cohesion: 0.14
-Nodes (14): 10. Jellyfin (LXC 104), 11. Seerr, 1. Storage on TrueNAS, 2. Mount the share on the Docker VM, 3. Start the stack, 4. qBittorrent, 5. Prowlarr, 6. Custom formats (Radarr and Sonarr) (+6 more)
+### Community 4 - "pxe_server.py"
+Cohesion: 0.08
+Nodes (19): append_cpio(), header(), pad(), boot_file(), build(), dhcp_options(), Handler, load_config() (+11 more)
 
 ### Community 5 - "skill_guard.py"
-Cohesion: 0.14
+Cohesion: 0.17
 Nodes (8): find_skills(), hash_dir(), install_hook(), load_state(), main(), render(), save_state(), scan()
 
 ### Community 6 - "YYYY-MM-DD: Short title of what broke"
@@ -87,8 +91,8 @@ Cohesion: 0.18
 Nodes (9): Incidents, How I fixed it, Impact, Summary, Timeline, What caused it, What I changed so it doesn't happen again, What I learnt (+1 more)
 
 ### Community 7 - "About Me"
-Cohesion: 0.17
-Nodes (12): About Me, Agent tooling, Arr stack, Hardware, Incidents, Network, Project overview, 🚀 Project Status: **IN DEVELOPMENT** (+4 more)
+Cohesion: 0.15
+Nodes (13): About Me, Agent tooling, Arr stack, Hardware, Incidents, Network, Project overview, 🚀 Project Status: **IN DEVELOPMENT** (+5 more)
 
 ### Community 8 - "seerr"
 Cohesion: 0.22
@@ -122,6 +126,10 @@ Nodes (6): How it's set up, Notes / TODO, OPNsense, Things that have gone wrong,
 Cohesion: 0.29
 Nodes (6): How it's set up, Notes / TODO, Things that have gone wrong, TrueNAS Scale, What it does, Why I run it
 
+### Community 17 - "PXE install: Proxmox VE on the Lenovo Tiny nodes"
+Cohesion: 0.20
+Nodes (10): 1. Before reinstalling a node that's in the cluster, 2. BIOS settings on the Lenovo Tiny, 3. Addresses, 4. Set up the PXE server on `pve`, 6. Install, 7. After the install, How it works, PXE install: Proxmox VE on the Lenovo Tiny nodes (+2 more)
+
 ### Community 18 - "manifest.json"
 Cohesion: 0.33
 Nodes (5): content_scripts, description, manifest_version, name, version
@@ -130,29 +138,33 @@ Nodes (5): content_scripts, description, manifest_version, name, version
 Cohesion: 0.70
 Nodes (4): kiosk.sh script, start_browser(), start_sway(), watch_for_sleep()
 
+### Community 20 - "TODO date: AdGuard LXC ate every free IP on the network"
+Cohesion: 0.25
+Nodes (8): How I fixed it, Impact, Summary, Timeline, TODO date: AdGuard LXC ate every free IP on the network, What caused it, What I changed so it doesn't happen again, What I learnt
+
 ### Community 21 - "Homelab: notes for coding agents"
 Cohesion: 0.29
 Nodes (6): graphify, /graphify skill, Homelab: notes for coding agents, Ponytail, RTK: command output, SkillSpector: skill checks
 
-### Community 23 - "Docker"
-Cohesion: 0.33
-Nodes (6): Docker, How it's set up, Notes / TODO, Things that have gone wrong, What it does, Why I run it
+### Community 24 - "WireGuard"
+Cohesion: 0.29
+Nodes (6): How it's set up, Notes / TODO, Things that have gone wrong, What it does, Why I run it, WireGuard
 
 ## Knowledge Gaps
-- **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Arr stack: movies, shows, Chinese, anime` connect `Arr stack: movies, shows, Chinese, anime` to `README.md`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+- **Why does `About Me` connect `About Me` to `README.md`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Are the 3 inferred relationships involving `serve()` (e.g. with `serve_proxy_dhcp()` and `serve_tftp()`) actually correct?**
+  _`serve()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `TZ` be split into smaller, more focused modules?**
   _Cohesion score 0.06280193236714976 - nodes in this community are weakly interconnected._
-- **Why does `About Me` connect `About Me` to `README.md`?**
-  _High betweenness centrality (0.034) - this node is a cross-community bridge._
+- **Why does `PXE install: Proxmox VE on the Lenovo Tiny nodes` connect `PXE install: Proxmox VE on the Lenovo Tiny nodes` to `README.md`, `pxe_server.py`?**
+  _High betweenness centrality (0.035) - this node is a cross-community bridge._
 - **Should `README.md` be split into smaller, more focused modules?**
-  _Cohesion score 0.06417112299465241 - nodes in this community are weakly interconnected._
-- **Should `Arr stack: movies, shows, Chinese, anime` be split into smaller, more focused modules?**
-  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Should `skill_guard.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.14461538461538462 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05365853658536585 - nodes in this community are weakly interconnected._
+- **Should `pxe_server.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.0782312925170068 - nodes in this community are weakly interconnected._

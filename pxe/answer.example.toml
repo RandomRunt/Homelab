@@ -1,0 +1,27 @@
+# Copy to answer.toml and fill in the <...> parts. answer.toml stays out of git
+# (it has your password hash). {{...}} parts are filled per node from pxe.toml.
+# All keys: https://pve.proxmox.com/wiki/Automated_Installation
+
+[global]
+keyboard = "en-us"
+country = "au"
+fqdn = "{{hostname}}.home.arpa"
+mailto = "<your-email>"
+timezone = "Australia/Sydney"
+# Make the hash with: openssl passwd -6
+root-password-hashed = "<root-password-hash>"
+root-ssh-keys = [
+    "<your-ssh-public-key>",
+]
+reboot-on-error = false
+
+[network]
+source = "from-answer"
+cidr = "{{cidr}}"
+gateway = "<router-ip>"
+dns = "<adguard-ip>"
+filter.ID_NET_NAME_MAC = "*{{mac-hex}}"
+
+[disk-setup]
+filesystem = "ext4"
+disk-list = ["{{disk}}"]
