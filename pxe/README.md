@@ -52,24 +52,49 @@ Move or back up any VMs and containers on that node first. With three nodes, the
 
 ## 2. BIOS settings on the Lenovo Tiny
 
-Press **F1** while it starts to get into the BIOS. Menu names are from the M720q; the M710q is the same or very close.
+Do this once on each node. Plug in a monitor and keyboard, power it on and tap **F1** until the BIOS opens. Use the arrow keys to move, Enter to change a setting, and Esc to go back. Menu names are from the M720q; the M710q is the same or very close.
 
-| Where | Setting | Set to | Why |
-|---|---|---|---|
-| Devices → Network Setup | Onboard Ethernet Controller | Enabled | |
-| Devices → Network Setup | Network Stack | Enabled | UEFI network boot needs it |
-| Devices → Network Setup | IPv4 PXE Support | Enabled | |
-| Advanced → CPU Setup | Intel Virtualization Technology | Enabled | VMs |
-| Advanced → CPU Setup | VT-d | Enabled | PCI passthrough |
-| Power | After Power Loss | Power On | Comes back by itself after a power cut |
-| Security → Secure Boot | Secure Boot | Disabled | iPXE isn't signed for Secure Boot |
-| Startup | CSM | Disabled | UEFI only |
-| Startup | Boot Priority | UEFI First (or UEFI Only) | |
-| Startup | Primary Boot Sequence | Disk first, network below it | A blank disk falls through to the network; an installed one boots normally |
+<!-- The pictures below are placeholders. Swap each one for a photo of that screen, keeping the file name. -->
 
-F10 saves and restarts. While it starts, **F12** opens the one-time boot menu; that's how you pick the network for a reinstall without changing the boot order.
+### Network boot
 
-Write down the MAC address while you're in there: Main → System Summary, or the sticker on the bottom of the case.
+<p align="center"><img src="images/bios-network-setup.jpg" width="600" alt="Devices, Network Setup screen"></p>
+
+**Devices → Network Setup.** Set **Onboard Ethernet Controller** to *Enabled*, **Network Stack** to *Enabled* and **IPv4 PXE Support** to *Enabled*. Without Network Stack the network won't show up as a boot option in UEFI mode.
+
+### Virtualization
+
+<p align="center"><img src="images/bios-cpu-setup.jpg" width="600" alt="Advanced, CPU Setup screen"></p>
+
+**Advanced → CPU Setup.** Set **Intel(R) Virtualization Technology** to *Enabled* (needed for VMs) and **VT-d** to *Enabled* (needed for passing PCI devices through to VMs).
+
+### Power
+
+<p align="center"><img src="images/bios-power.jpg" width="600" alt="Power screen"></p>
+
+**Power.** Set **After Power Loss** to *Power On*, so the node starts again by itself after a power cut.
+
+### Secure Boot
+
+<p align="center"><img src="images/bios-secure-boot.jpg" width="600" alt="Security, Secure Boot screen"></p>
+
+**Security → Secure Boot.** Set **Secure Boot** to *Disabled*. The iPXE network loader isn't signed for Secure Boot, so the node refuses to run it otherwise.
+
+### Boot order
+
+<p align="center"><img src="images/bios-startup.jpg" width="600" alt="Startup screen"></p>
+
+**Startup.** Set **CSM** to *Disabled* and **Boot Priority** to *UEFI First* (or *UEFI Only*). In **Primary Boot Sequence**, put the disk above the network entry (select it and use + / - to move it). A blank disk falls through to the network; an installed one boots normally.
+
+While you're in the BIOS, write down the MAC address from **Main → System Summary** (it's also on the sticker on the bottom of the case). It goes in `pxe.toml`.
+
+Press **F10** and confirm to save and restart.
+
+### Starting a reinstall
+
+<p align="center"><img src="images/bios-f12-menu.jpg" width="600" alt="F12 boot menu"></p>
+
+When you want to reinstall a node, tap **F12** while it starts to open the one-time boot menu, and pick the network entry (named something like *PCI LAN* or *IPv4 Network*). This boots from the network once without changing the boot order.
 
 ## 3. Addresses
 
@@ -118,7 +143,7 @@ python3 pxe_server.py serve
 
 It checks every node's answers with `proxmox-auto-install-assistant validate-answer` before it starts; fix anything it complains about. If the Proxmox firewall is turned on for `pve` (Datacenter → Firewall), stop it while installing with `pve-firewall stop`, and `pve-firewall start` afterwards.
 
-Then power on the node and press F12 → the network (IPv4) entry. In the script's window you'll see:
+Then power on the node and press F12 → the network entry ([see above](#starting-a-reinstall)). In the script's window you'll see:
 
 ```
 PXE  pve3 (aa:bb:cc:dd:ee:03) -> ipxe.efi
