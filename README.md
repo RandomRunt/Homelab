@@ -17,8 +17,10 @@ This [HomeLab](https://en.wikipedia.org/wiki/Home_server) project has provided a
 
 ## Hardware
 
-<!-- Swap docs/images/hardware.jpg for a photo of your rack (keep the same file name). -->
-<p align="center"><img src="docs/images/hardware.jpg" width="600" alt="Photo of the homelab hardware"></p>
+<p align="center">
+  <img src="docs/images/hardware.jpg" height="360" alt="My 10 inch rack with the Home Assistant touchscreen on top">
+  <img src="docs/images/rack-front.jpg" height="360" alt="Front of the rack: Omada ES208G switch, keystone patch panel and three Lenovo ThinkCentre Tiny PCs">
+</p>
 
 **Main Server and NAS**
 
