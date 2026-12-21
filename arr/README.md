@@ -44,7 +44,7 @@ Radarr and Sonarr have no separate Mandarin or Cantonese language, only "Chinese
 
 Everything goes in **one dataset** so downloads and the library are on the same filesystem. That lets Radarr and Sonarr hardlink a finished download into the library instead of copying it, so each file takes up space once.
 
-The `media` user (UID/GID 1000, matching `PUID`/`PGID`), the `tank/data` dataset, its NFS share and the folder layout are set up in [truenas/README.md](../truenas/README.md), steps 1 to 3:
+The `media` user (UID/GID 1000, matching `PUID`/`PGID`), the `HDD4000/data` dataset, its NFS share and the folder layout are set up in [truenas/README.md](../truenas/README.md), steps 1 to 3:
 
 ```
 data/
@@ -184,7 +184,7 @@ On the Proxmox host (as root):
 # Add the share as Proxmox storage once (Datacenter → Storage → Add → NFS also works),
 # or mount it by hand:
 mkdir -p /mnt/truenas-data
-echo '<truenas-ip>:/mnt/tank/data  /mnt/truenas-data  nfs  defaults,_netdev,nofail  0 0' >> /etc/fstab
+echo '<truenas-ip>:/mnt/HDD4000/data  /mnt/truenas-data  nfs  defaults,_netdev,nofail  0 0' >> /etc/fstab
 mount -a
 
 # Pass just the media folder into the container, read-only
