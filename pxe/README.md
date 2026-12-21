@@ -1,15 +1,25 @@
 # PXE install: Proxmox VE on the Lenovo Tiny nodes
 
-Reinstalls Proxmox VE on `pve1`, `pve2` and `pve3` (the ThinkCentre M720q and M710q Tinys) over the network, with no USB stick and no questions asked. Plug a node in, press F12, pick the network, and come back to a fresh node with the right name, IP address, password and SSH key.
+Reinstalls Proxmox VE on `pve1`, `pve2` and `pve3` (the ThinkCentre M720q and M710q Tinys) over the network with no USB stick and no questions asked. netboot.xyz runs in Docker on the Docker VM on `pve` (the always-on box), each node gets its own boot script by MAC address, and Proxmox's automated installer does the rest. I can wake a node with Wake-on-LAN from `pve`, walk away, and come back to a fresh node with the right name, IP address, password and SSH key.
 
-**This wipes the node's disk.** Only machines listed in `pxe.toml` are touched; anything else that network-boots on the LAN is ignored.
+**This wipes the node's disk.** Only machines with a `MAC-*.ipxe` file get the auto install. Anything else that network-boots just gets the normal netboot.xyz menu.
 
 | File | What it is |
 |---|---|
-| [pxe_server.py](pxe_server.py) | Builds the boot files from the Proxmox ISO, then serves them |
-| [pxe.example.toml](pxe.example.toml) | The PXE server's address and the list of nodes (MAC address → name, IP, disk) |
+| [docker-compose.yml](docker-compose.yml) | netboot.xyz container (web UI, TFTP, asset web server) |
+| [pxe-proxy.conf](pxe-proxy.conf) | dnsmasq proxyDHCP config, so the nodes find netboot.xyz without touching the Asus router |
+| [build.sh](build.sh) | Builds each node's installer (kernel + initrd) and its `MAC-*.ipxe` boot script |
+| [nodes.example.txt](nodes.example.txt) | Node list: name, IP, MAC, disk |
+| [server.example.env](server.example.env) | The Docker VM's IP and asset port |
 | [answer.example.toml](answer.example.toml) | Proxmox's install answers, shared by all nodes; `{{...}}` parts are filled per node |
-| [test_pxe_server.py](test_pxe_server.py) | Tests for the script |
+
+## The quick version
+
+1. BIOS on each node: network boot on, Secure Boot off, Wake-on-LAN on, disk first ([section 2](#2-bios-settings-on-the-lenovo-tiny)).
+2. netboot.xyz container and dnsmasq on the Docker VM ([4](#4-set-up-netbootxyz-on-the-docker-vm), [5](#5-proxydhcp-with-dnsmasq)).
+3. Fill in `nodes.txt`, `server.env` and `answer.toml` on `pve`, run `build.sh`, copy `out/` to the Docker VM ([6](#6-build-the-installers-on-pve)).
+4. `wakeonlan <mac>` each node and wait ([7](#7-install)).
+5. Join them into the cluster, then move the MAC files out of the way ([8](#8-after-the-install)).
 
 ## How it works
 
@@ -17,27 +27,23 @@ Reinstalls Proxmox VE on `pve1`, `pve2` and `pve3` (the ThinkCentre M720q and M7
 sequenceDiagram
     participant N as Node (pve1-3)
     participant R as Asus router
-    participant P as pxe_server.py on pve
+    participant D as dnsmasq on Docker VM
+    participant X as netboot.xyz on Docker VM
     N->>R: Network boot: I need an IP address
     R-->>N: Here's an address
-    P-->>N: Here's where to boot from (proxyDHCP)
-    N->>P: TFTP: ipxe.efi
-    N->>P: HTTP: boot.ipxe, vmlinuz, initrd.img
-    Note over N: Proxmox installer starts
-    N->>P: HTTP: answer file for my MAC address
-    P-->>N: hostname, IP, disk, password
+    D-->>N: Boot netboot.xyz.efi from the Docker VM (proxyDHCP)
+    N->>X: TFTP: netboot.xyz.efi
+    N->>X: TFTP: MAC-<my mac>.ipxe
+    Note over N: 10 second menu, defaults to Install
+    N->>X: HTTP: vmlinuz, initrd.img (answer file baked in)
     Note over N: Installs, reboots from disk
 ```
 
-1. The node network-boots and asks for an IP address. The Asus router answers as usual.
-2. `pxe_server.py` answers alongside it with just the boot details (this is called *proxyDHCP*), so nothing on the router changes.
-3. The node downloads iPXE over TFTP, and iPXE downloads the Proxmox installer over HTTP.
-4. The installer asks `pxe_server.py` for its answer file. The script looks the node up by MAC address and sends back that node's answers.
-5. Proxmox installs, the node reboots, and the script stops PXE-booting it so it boots from its disk.
-
-The script only needs Python's standard library, the `proxmox-auto-install-assistant` tool and the iPXE boot files. Run it on the main Proxmox host `pve`: it's on the same network and already has the Proxmox package repositories.
-
-Ports used on the machine running it: UDP 67, 69 and 4011, TCP 8000. Nothing else on `pve` uses them.
+1. The node network-boots. The Asus router gives it an IP address like always.
+2. dnsmasq on the Docker VM answers alongside the router with just the boot details (*proxyDHCP*). Stock Asus firmware can't set PXE options (next-server / boot file), which is why this is needed.
+3. The node loads `netboot.xyz.efi` over TFTP. netboot.xyz looks for a file named after the node's MAC address before it shows its normal menu.
+4. That file shows a 10 second menu. If nobody touches it, it downloads that node's Proxmox installer over HTTP and boots it.
+5. The answer file is baked into each node's installer, so there's nothing to serve and nothing to answer. Proxmox installs, reboots, and boots from the disk.
 
 ## 1. Before reinstalling a node that's in the cluster
 
@@ -74,6 +80,8 @@ Do this once on each node. Plug in a monitor and keyboard, power it on and tap *
 
 **Power.** Set **After Power Loss** to *Power On*, so the node starts again by itself after a power cut.
 
+For Wake-on-LAN, set **Wake on LAN** to *Automatic* and **Enhanced Power Saving Mode** to *Disabled* (with it on, the network port is off when the node is shut down, so the magic packet never arrives). The exact names may differ a bit on the M710q.
+
 ### Secure Boot
 
 <p align="center"><img src="images/bios-secure-boot.jpg" width="600" alt="Security, Secure Boot screen"></p>
@@ -86,7 +94,9 @@ Do this once on each node. Plug in a monitor and keyboard, power it on and tap *
 
 **Startup.** Set **CSM** to *Disabled* and **Boot Priority** to *UEFI First* (or *UEFI Only*). In **Primary Boot Sequence**, put the disk above the network entry (select it and use + / - to move it). A blank disk falls through to the network; an installed one boots normally.
 
-While you're in the BIOS, write down the MAC address from **Main → System Summary** (it's also on the sticker on the bottom of the case). It goes in `pxe.toml`.
+If there's an **Automatic Boot Sequence** list, put the network entry at the top of that one. Lenovo uses the Automatic list when the node is woken by Wake-on-LAN and the Primary list when you press the power button, so a WoL wake network-boots and a normal power on boots the disk. That's what lets me reinstall from the Aoostar without touching the node.
+
+While you're in the BIOS, write down the MAC address from **Main → System Summary** (it's also on the sticker on the bottom of the case). It goes in `nodes.txt`.
 
 Press **F10** and confirm to save and restart.
 
@@ -98,86 +108,120 @@ When you want to reinstall a node, tap **F12** while it starts to open the one-t
 
 ## 3. Addresses
 
-Give each node a fixed address outside the Asus router's DHCP pool (LAN → DHCP Server), the same addresses they have now if they're already set up. The installer writes the address into the node's network config, so the router doesn't need reservations for them.
+Give each node a fixed address outside the Asus router's DHCP pool (LAN → DHCP Server), the same addresses they have now if they're already set up. The installer writes the address into the node's network config, so the router doesn't need reservations for them. Wake-on-LAN and DHCP only work on the same network as the Docker VM, so the nodes have to be wired into the same LAN.
 
-## 4. Set up the PXE server on `pve`
+## 4. Set up netboot.xyz on the Docker VM
 
 ```bash
-apt install proxmox-auto-install-assistant ipxe git
+mkdir -p ~/homelab/netbootxyz && cd ~/homelab/netbootxyz
+curl -O https://raw.githubusercontent.com/RandomRunt/Homelab/main/pxe/docker-compose.yml
+mkdir config assets
+docker compose up -d
+```
+
+Check `id -u` and `id -g` match `PUID` and `PGID` in the compose file. The TFTP server only sends files owned by that user, so a wrong owner shows up as "file not found" on the node.
+
+The web UI is at `http://<docker-vm-ip>:3000`. Nothing needs changing in it, but it's handy for checking the menus folder and the TFTP log.
+
+Ports on the Docker VM: UDP 67 and 4011 (dnsmasq), UDP 69 (TFTP), TCP 3000 (web UI), TCP 8081 (assets). 8080 is already taken by the touchscreen page, which is why assets are on 8081.
+
+## 5. proxyDHCP with dnsmasq
+
+The Asus router does DHCP for the LAN and can't hand out boot options, so dnsmasq adds them. This doesn't give out any addresses, so it won't fight the router.
+
+```bash
+sudo apt install dnsmasq          # TODO: confirm the Docker VM is Debian/Ubuntu
+sudo curl -o /etc/dnsmasq.d/pxe-proxy.conf https://raw.githubusercontent.com/RandomRunt/Homelab/main/pxe/pxe-proxy.conf
+sudo nano /etc/dnsmasq.d/pxe-proxy.conf   # fill in the TODOs
+sudo systemctl restart dnsmasq
+```
+
+`port=0` turns off dnsmasq's DNS server, so it doesn't clash with anything listening on port 53.
+
+If DHCP ever moves to OPNsense (VM112 now, or the edge box later), skip dnsmasq and set the network boot options there instead: next-server = the Docker VM's IP, UEFI 64-bit file name = `netboot.xyz.efi`.
+
+## 6. Build the installers on `pve`
+
+`proxmox-auto-install-assistant` comes from the Proxmox repos, so do this bit on `pve` itself, not the Docker VM.
+
+```bash
+apt install proxmox-auto-install-assistant cpio git
 git clone https://github.com/RandomRunt/Homelab.git
 cd Homelab/pxe
-cp pxe.example.toml pxe.toml
+cp nodes.example.txt nodes.txt
+cp server.example.env server.env
 cp answer.example.toml answer.toml
 ```
 
 Then fill in:
 
-- **pxe.toml**: `server-ip` is `pve`'s own address. Under `[nodes]`, swap the example MAC addresses for the real ones, and fill in each node's address. `disk` is `nvme0n1` for an NVMe drive and `sda` for a SATA one; if you're not sure, boot the node once from any Linux USB and run `lsblk`.
+- **nodes.txt**: each node's IP, MAC and disk. `disk` is `nvme0n1` for an NVMe drive and `sda` for a SATA one; if you're not sure, boot the node once from any Linux USB (or netboot.xyz's live menu) and run `lsblk`.
+- **server.env**: the Docker VM's IP.
 - **answer.toml**: the `<...>` parts. Make the password hash with `openssl passwd -6`, and paste your SSH public key (`cat ~/.ssh/id_ed25519.pub` on your PC).
 
-Both files stay out of git (see [.gitignore](.gitignore)) because they hold your addresses and password hash.
-
-Check the assistant can make network boot files. It needs a Proxmox VE 9 ISO and a recent `proxmox-auto-install-assistant`:
-
-```bash
-proxmox-auto-install-assistant prepare-iso --help | grep -- --pxe
-```
-
-If that prints nothing, run `apt update && apt full-upgrade` on `pve` first.
-
-## 5. Build the boot files
+`nodes.txt`, `server.env` and `answer.toml` stay out of git (see [.gitignore](.gitignore)).
 
 Download the latest Proxmox VE ISO from proxmox.com onto `pve`, then:
 
 ```bash
-python3 pxe_server.py build ~/proxmox-ve_9.x-x.iso
+./build.sh ~/proxmox-ve_9.x-x.iso
+scp -r out/assets/proxmox <docker-vm>:~/homelab/netbootxyz/assets/
+scp out/menus/MAC-*.ipxe <docker-vm>:~/homelab/netbootxyz/config/menus/
 ```
 
-This makes `out/vmlinuz` and `out/initrd.img` (about 1.7 GB; the whole installer ISO rides inside it). Run it again after changing `server-ip` or when a new Proxmox version comes out. Changes to `pxe.toml` nodes or `answer.toml` don't need a rebuild, just a restart of `serve`.
+Each node's `initrd.img` is about 1.7 GB, because the whole installer ISO rides inside it, so the nodes need plenty of RAM (16 GB is fine). Run `build.sh` again whenever `answer.toml` or `nodes.txt` changes, or a new Proxmox version comes out.
 
-## 6. Install
+On the Docker VM, make sure the copied files belong to the `PUID` user: `sudo chown -R 1000:1000 ~/homelab/netbootxyz/config ~/homelab/netbootxyz/assets` (swap 1000 for your IDs).
+
+## 7. Install
+
+From `pve` (or anything on the LAN), wake the node:
 
 ```bash
-python3 pxe_server.py serve
+apt install wakeonlan
+wakeonlan <node-mac>
 ```
 
-It checks every node's answers with `proxmox-auto-install-assistant validate-answer` before it starts; fix anything it complains about. If the Proxmox firewall is turned on for `pve` (Datacenter → Firewall), stop it while installing with `pve-firewall stop`, and `pve-firewall start` afterwards.
+Or press the power button and tap **F12** → the network entry ([see above](#starting-a-reinstall)).
 
-Then power on the node and press F12 → the network entry ([see above](#starting-a-reinstall)). In the script's window you'll see:
+The node shows the netboot.xyz logo, then the 10 second menu, then starts the installer. Install takes about 5 to 10 minutes, then the node reboots into Proxmox at `https://<node-ip>:8006`. Do all three at once if you like.
 
+To reinstall a node that's already running Proxmox without walking over to it, point its next boot at the network and reboot it:
+
+```bash
+efibootmgr                      # find the network entry, e.g. Boot0003* ... IPv4 ...
+efibootmgr --bootnext 0003      # one boot only, the normal order comes back after
+reboot
 ```
-PXE  pve3 (aa:bb:cc:dd:ee:03) -> ipxe.efi
-TFTP 192.168.x.x ipxe.efi
-PXE  pve3 (aa:bb:cc:dd:ee:03) -> http://<pxe-server-ip>:8000/boot.ipxe
-... "GET /initrd.img HTTP/1.1" 200 -
-ANSWER pve3 (aa:bb:cc:dd:ee:03) is installing
+
+### Don't get stuck in a reinstall loop
+
+The `MAC-*.ipxe` menu defaults to **Install** after 10 seconds. That's what makes it hands-off, and it's also how a node can wipe itself by accident if it network-boots when you didn't mean it to. Two things stop that:
+
+- Keep the disk above the network in the **Primary Boot Sequence** (section 2), so a normal power on or reboot always boots the disk.
+- When the cluster is set up, move the MAC files out of the way so a stray network boot just gets the normal netboot.xyz menu (which times out and boots the disk):
+
+```bash
+cd ~/homelab/netbootxyz/config/menus && mkdir -p ../disarmed && mv MAC-*.ipxe ../disarmed/
 ```
 
-The install takes about 5 to 10 minutes after that, then the node restarts into Proxmox at `https://<node-ip>:8006`. Do several nodes at once if you like. Ctrl+C stops the script when you're done.
+Move them back when it's time for the next reinstall.
 
-The script remembers which nodes it has sent answers to until you stop it, so a node won't loop back into the installer. To reinstall the same node again, restart the script.
-
-## 7. After the install
+## 8. After the install
 
 1. On your PC, forget the old SSH host key: `ssh-keygen -R <node-ip>`.
-2. On the new node, rejoin the cluster: `pvecm add <ip-of-a-node-already-in-the-cluster>`.
+2. On the new node, join the cluster: `pvecm add <ip-of-a-node-already-in-the-cluster>`.
 3. Set up the package repositories (no-subscription) and update, the same as the other nodes.
+4. Optional: so `pve` can wake the nodes later by name, set each node's MAC in Datacenter → node → System → Options → MAC address for Wake-on-LAN, then `pvenode wakeonlan pve1`.
 
 ## Troubleshooting
 
 | What you see | Fix |
 |---|---|
-| Nothing in the script's window when the node network-boots | MAC address in `pxe.toml` is wrong, the node already got its answer (restart the script), or a firewall is blocking UDP 67 |
-| Node shows "PXE-E16" or "No offer received" | Network Stack / IPv4 PXE Support off in the BIOS, or the cable's in the wrong port |
-| `ipxe.efi` downloads, then a Secure Boot or "access denied" error | Turn Secure Boot off |
-| `ANSWER no node in pxe.toml for [...]` | The installer saw a different MAC than the one listed. Copy the MAC from that line into `pxe.toml` |
-| Installer stops with an error about the answer file | Press Ctrl+Alt+F3 (or wait for the shell) and read `/tmp/fetch_answer.log` and `/tmp/auto_installer.log` |
-| Kernel panic or out of memory while loading | The node needs at least 6 GB of RAM, because the whole installer sits in memory |
-
-## Tests
-
-```bash
-python3 -m unittest test_pxe_server.py
-```
-
-The TFTP test needs `curl`.
+| "PXE-E16", "No offer received" or the node skips the network | Network Stack / IPv4 PXE Support off in the BIOS, dnsmasq not running (`journalctl -u dnsmasq`), or the node isn't on the same LAN |
+| netboot.xyz loads but shows its normal menu, not the 10 second one | The `MAC-*.ipxe` name is wrong (lowercase, no colons, e.g. `MAC-aabbccddeeff.ipxe`), it isn't in `config/menus`, or it's owned by the wrong user |
+| "DHCP proxy detected, press p" | Leave it, it carries on by itself after 4 seconds |
+| A Secure Boot or "access denied" error | Turn Secure Boot off |
+| Kernel downloads, then a kernel panic | Check `initrd=initrd.img` is still on the `kernel` line of the MAC file. Then check RAM: the whole installer sits in memory |
+| Installer stops with an error about the answer file | Press Ctrl+Alt+F3 (or wait for the shell) and read `/tmp/fetch_answer.log` and `/tmp/auto_installer.log`. Check `answer.toml` with `proxmox-auto-install-assistant validate-answer` |
+| Wake-on-LAN does nothing | Enhanced Power Saving Mode still on, Wake on LAN off in the BIOS, or the node was unplugged since its last proper shutdown (some boards only arm WoL after the OS shuts down cleanly) |
