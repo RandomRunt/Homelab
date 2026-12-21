@@ -44,34 +44,24 @@ Radarr and Sonarr have no separate Mandarin or Cantonese language, only "Chinese
 
 Everything goes in **one dataset** so downloads and the library are on the same filesystem. That lets Radarr and Sonarr hardlink a finished download into the library instead of copying it, so each file takes up space once.
 
-1. In TrueNAS, create a user and group called `media`.
-2. Create a dataset, e.g. `tank/data`, owned by `media:media`.
-3. Inside it, make this layout:
+The `media` user (UID/GID 1000, matching `PUID`/`PGID`), the `HDD4000/data` dataset, its NFS share and the folder layout are set up in [truenas/README.md](../truenas/README.md), steps 1 to 3:
 
-   ```
-   data/
-   ├── torrents/
-   │   ├── movies/
-   │   └── tv/
-   └── media/
-       ├── movies/
-       ├── movies-chinese/
-       ├── tv/
-       ├── tv-chinese/
-       └── anime/
-   ```
-
-4. Share `tank/data` over NFS. Under Advanced options, set **Mapall User** and **Mapall Group** to `media`. Every app then writes as `media`, whatever user ID it runs as. Limit the share to `<docker-vm-ip>` (Docker VM) and `<proxmox-ip>` (Proxmox host, for Jellyfin).
+```
+data/
+├── torrents/
+│   ├── movies/
+│   └── tv/
+└── media/
+    ├── movies/
+    ├── movies-chinese/
+    ├── tv/
+    ├── tv-chinese/
+    └── anime/
+```
 
 ## 2. Mount the share on the Docker VM
 
-```bash
-sudo apt install nfs-common
-sudo mkdir -p /mnt/data
-echo '<truenas-ip>:/mnt/tank/data  /mnt/data  nfs  defaults,_netdev,nofail  0 0' | sudo tee -a /etc/fstab
-sudo mount -a
-ls /mnt/data    # should show media and torrents
-```
+Also in [truenas/README.md, step 3](../truenas/README.md#3-media-share-nfs-for-the-arr-stack-and-jellyfin). When it's done, `ls /mnt/data` shows `media` and `torrents`.
 
 ## 3. Start the stack
 
@@ -194,7 +184,7 @@ On the Proxmox host (as root):
 # Add the share as Proxmox storage once (Datacenter → Storage → Add → NFS also works),
 # or mount it by hand:
 mkdir -p /mnt/truenas-data
-echo '<truenas-ip>:/mnt/tank/data  /mnt/truenas-data  nfs  defaults,_netdev,nofail  0 0' >> /etc/fstab
+echo '<truenas-ip>:/mnt/HDD4000/data  /mnt/truenas-data  nfs  defaults,_netdev,nofail  0 0' >> /etc/fstab
 mount -a
 
 # Pass just the media folder into the container, read-only

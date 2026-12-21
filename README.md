@@ -95,7 +95,9 @@ TODO: VLANs, subnets and the main firewall rules. Most of this lives in OPNsense
 
 Proxmox storage on `pve` is `local`, `local-lvm` and `localnetwork`. RAID / ZFS details are in [proxmox.md](services/proxmox.md) and [truenas.md](services/truenas.md).
 
-TODO: what gets backed up, where to, how often, and the last time I actually tested a restore.
+TrueNAS holds the media for the arr stack and is where things get backed up to: a receive-only Syncthing copy of `sync-folder`, and a `backups` share the PCs copy chosen folders to every night. Both have snapshots going back two months. Setup is in [truenas/README.md](truenas/README.md).
+
+TODO: off-site copy, Proxmox guest backups, and the last time I actually tested a restore.
 
 
 ## Software and Guides
@@ -107,6 +109,7 @@ TODO: what gets backed up, where to, how often, and the last time I actually tes
 | Networking | <img src="docs/logos/opnsense.svg" width="20" height="20" alt="OPNsense logo"> [OPNsense](services/opnsense.md) | Router/firewall plan |
 | Remote access | <img src="docs/logos/wireguard.svg" width="20" height="20" alt="WireGuard logo"> [WireGuard](services/wireguard.md) | VPN access |
 | Containers | <img src="docs/logos/docker.svg" width="20" height="20" alt="Docker logo"> [Docker](services/docker.md) | Application hosting |
+| Storage and backups | <img src="docs/logos/truenas-scale.svg" width="20" height="20" alt="TrueNAS Scale logo"> [TrueNAS](truenas/README.md) | Media share, Syncthing backup, PC backup share |
 | Automation | <img src="docs/logos/jenkins.svg" width="20" height="20" alt="Jenkins logo"> [[Jenkins_Setup]] | CI/CD |
 | Monitoring | <img src="docs/logos/telegraf.svg" width="20" height="20" alt="Telegraf logo"> [[Telegraf_Config]], <img src="docs/logos/victoriametrics.svg" width="20" height="20" alt="VictoriaMetrics logo"> [[VictoriaMetrics_Config]] | Metrics collection and storage |
 
