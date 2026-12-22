@@ -13,6 +13,11 @@
 #                   Every app sees it as /data, so downloads and the library are on
 #                   the same filesystem and Radarr/Sonarr can hardlink instead of copying.
 #
+# Network: every app gets its own static IP on the home LAN through a macvlan
+# network (addresses set in .env). The Docker VM itself can't reach those IPs,
+# a macvlan limit; every other machine on the LAN can, and the apps reach each
+# other by name (radarr, sonarr, qbittorrent ...) as before.
+#
 # Jellyfin is not in here. It stays in its own LXC (104) and reads the same share.
 
 x-common: &common
@@ -28,8 +33,9 @@ services:
     <<: *common
     image: lscr.io/linuxserver/radarr:latest
     container_name: radarr
-    ports:
-      - "7878:7878"
+    networks:
+      lan:
+        ipv4_address: ${RADARR_IP:?set RADARR_IP in .env}
     volumes:
       - ./config/radarr:/config
       - ${DATA_ROOT:-/mnt/data}:/data
@@ -38,8 +44,9 @@ services:
     <<: *common
     image: lscr.io/linuxserver/sonarr:latest
     container_name: sonarr
-    ports:
-      - "8989:8989"
+    networks:
+      lan:
+        ipv4_address: ${SONARR_IP:?set SONARR_IP in .env}
     volumes:
       - ./config/sonarr:/config
       - ${DATA_ROOT:-/mnt/data}:/data
@@ -48,8 +55,9 @@ services:
     <<: *common
     image: lscr.io/linuxserver/prowlarr:latest
     container_name: prowlarr
-    ports:
-      - "9696:9696"
+    networks:
+      lan:
+        ipv4_address: ${PROWLARR_IP:?set PROWLARR_IP in .env}
     volumes:
       - ./config/prowlarr:/config
 
@@ -57,15 +65,14 @@ services:
     <<: *common
     image: lscr.io/linuxserver/qbittorrent:latest
     container_name: qbittorrent
+    networks:
+      lan:
+        ipv4_address: ${QBITTORRENT_IP:?set QBITTORRENT_IP in .env}
     environment:
       <<: *env
       # 8080 is taken on this VM by the touchscreen page, so the web UI is on 8081.
       WEBUI_PORT: "8081"
       TORRENTING_PORT: ${TORRENT_PORT:-6881}
-    ports:
-      - "8081:8081"
-      - "${TORRENT_PORT:-6881}:${TORRENT_PORT:-6881}"
-      - "${TORRENT_PORT:-6881}:${TORRENT_PORT:-6881}/udp"
     volumes:
       - ./config/qbittorrent:/config
       - ${DATA_ROOT:-/mnt/data}:/data
@@ -74,8 +81,9 @@ services:
     <<: *common
     image: lscr.io/linuxserver/bazarr:latest
     container_name: bazarr
-    ports:
-      - "6767:6767"
+    networks:
+      lan:
+        ipv4_address: ${BAZARR_IP:?set BAZARR_IP in .env}
     volumes:
       - ./config/bazarr:/config
       - ${DATA_ROOT:-/mnt/data}:/data
@@ -86,12 +94,23 @@ services:
   seerr:
     image: ghcr.io/seerr-team/seerr:latest
     container_name: seerr
+    networks:
+      lan:
+        ipv4_address: ${SEERR_IP:?set SEERR_IP in .env}
     init: true
     restart: unless-stopped
     environment:
       TZ: ${TZ:-Australia/Sydney}
       LOG_LEVEL: info
-    ports:
-      - "5055:5055"
     volumes:
       - ./config/seerr:/app/config
+
+networks:
+  lan:
+    driver: macvlan
+    driver_opts:
+      parent: ${LAN_INTERFACE:-ens18}
+    ipam:
+      config:
+        - subnet: ${LAN_SUBNET:?set LAN_SUBNET in .env}
+          gateway: ${LAN_GATEWAY:?set LAN_GATEWAY in .env}

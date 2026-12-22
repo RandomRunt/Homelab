@@ -4,18 +4,20 @@ Finds, downloads, renames and subtitles movies and shows, and sorts them into Je
 
 | App | What it does | Runs on | Address |
 |---|---|---|---|
-| Radarr | Movies: keeps the list, picks releases, renames and files them | Docker VM 103 | `http://<docker-vm-ip>:7878` |
-| Sonarr | Shows and anime: same job for series | Docker VM 103 | `http://<docker-vm-ip>:8989` |
-| Prowlarr | Manages indexers in one place and pushes them to Radarr and Sonarr | Docker VM 103 | `http://<docker-vm-ip>:9696` |
-| qBittorrent | Download client | Docker VM 103 | `http://<docker-vm-ip>:8081` |
-| Bazarr | Fetches English and Chinese subtitles | Docker VM 103 | `http://<docker-vm-ip>:6767` |
-| Seerr | Request page for the family (has a Chinese interface) | Docker VM 103 | `http://<docker-vm-ip>:5055` |
+| Radarr | Movies: keeps the list, picks releases, renames and files them | Docker VM 103 | `http://<radarr-ip>:7878` |
+| Sonarr | Shows and anime: same job for series | Docker VM 103 | `http://<sonarr-ip>:8989` |
+| Prowlarr | Manages indexers in one place and pushes them to Radarr and Sonarr | Docker VM 103 | `http://<prowlarr-ip>:9696` |
+| qBittorrent | Download client | Docker VM 103 | `http://<qbittorrent-ip>:8081` |
+| Bazarr | Fetches English and Chinese subtitles | Docker VM 103 | `http://<bazarr-ip>:6767` |
+| Seerr | Request page for the family (has a Chinese interface) | Docker VM 103 | `http://<seerr-ip>:5055` |
 | Jellyfin | Plays it all | LXC 104 (already there) | `http://<jellyfin-ip>:8096` |
 | TrueNAS | Holds the files | VM 105 | `<truenas-ip>` |
 
 Swap each `<...-ip>` for that machine's address on your network. The real addresses are kept out of this public repo.
 
-qBittorrent's web UI is on 8081 because the touchscreen page already uses 8080 on this VM.
+Each app has its own static IP on the home LAN (a Docker macvlan network); set them in `.env`. Pick addresses outside the router's DHCP pool, and add them to the router's list so nothing else takes them. The Docker VM itself can't open these addresses (a macvlan limit), but every other machine can.
+
+qBittorrent's web UI stays on 8081, as it was when it shared the VM's address with the touchscreen page.
 
 Only download things you have the right to. That covers your own disc rips, public domain and Creative Commons films, and whatever your indexer or Usenet provider is licensed to give you. Nothing in here points at any particular source.
 
@@ -104,11 +106,11 @@ In each app: Settings → Custom Formats → + → Import, and paste each file f
 
 ## 7. Quality profiles
 
-Make these in Radarr (`Western`, `Chinese`) and Sonarr (`Western`, `Chinese`, `Anime`). Scores not listed are 0.
+Make these in Radarr and Sonarr, each with all three: `Western`, `Chinese` and `Anime`. Scores not listed are 0.
 
-| Setting | `Western` | `Chinese` | `Anime` (Sonarr) |
+| Setting | `Western` | `Chinese` | `Anime` |
 |---|---|---|---|
-| Language (Radarr only) | Original | Any | |
+| Language (Radarr only) | Original | Any | Original |
 | Qualities | Bluray-1080p, WEB 1080p | Bluray-1080p, WEB 1080p, HDTV-1080p, WEB 720p | Bluray-1080p, WEB 1080p, WEB 720p |
 | Upgrade until | Bluray-1080p | Bluray-1080p | Bluray-1080p |
 | Minimum custom format score | 0 | 0 | 0 |
@@ -117,14 +119,14 @@ Make these in Radarr (`Western`, `Chinese`) and Sonarr (`Western`, `Chinese`, `A
 | Language: Not Chinese | | -10000 | |
 | Chinese: Mandarin audio | | 20 | |
 | Chinese: Cantonese audio | | 20 | |
-| Chinese: Chinese subtitles | | 50 | 20 |
-| English subtitles | | 10 | 10 |
-| Anime: Dual audio | | | 20 |
+| Chinese: Chinese subtitles | | 50 | |
+| English subtitles | | 10 | 50 |
+| Anime: Dual audio | | | -10 |
 
 Notes:
 - Bump Mandarin or Cantonese to 30 if the household prefers one. A Hong Kong film's original is Cantonese, but many releases only carry the Mandarin dub.
 - The Chinese profile allows 720p and HDTV because plenty of older Chinese films and dramas never got a Western Blu-ray or streaming release. Drop them if you only want 1080p.
-- `Anime` blocks English-dub-only releases but keeps dual-audio ones, which have the Japanese track too. Drop the dual-audio score to 0 if nobody watches dubs.
+- `Anime` is Japanese audio with English subtitles. *Language: Not Original* blocks English-dub-only releases. Dual-audio releases (Japanese plus an English dub) score lower, so they're only grabbed when nothing Japanese-only is available. Their default track is sometimes the dub; pick Japanese in the player if so. Releases that name English subs score higher, and Bazarr fetches English subs for anything that has none.
 - Radarr and Sonarr read `简`, `繁` and `字幕` in a release name as Chinese audio. So a Western title whose release name says it has Chinese subs will be treated as a Chinese dub and skipped by the Western profile. That's deliberate; Bazarr adds the Chinese subs afterwards.
 - Chinese donghua (animated series) can go in either Anime or Chinese Shows. Pick the folder when you add it.
 
@@ -153,6 +155,7 @@ Notes:
 | Western show | Sonarr | `tv` | `Western` | Standard |
 | Chinese show | Sonarr | `tv-chinese` | `Chinese` | Standard |
 | Anime | Sonarr | `anime` | `Anime` | **Anime** |
+| Anime movie | Radarr | `movies` | `Anime` | |
 
 Search by English or Chinese title; both look titles up on TMDB/TVDB. Setting the series type to Anime matters: it switches Sonarr to absolute episode numbers, which is how most anime releases are named.
 
@@ -167,7 +170,7 @@ Files you already have (your own rips): put them in the right folder, then use L
    |---|---|---|
    | `Western` | English, Chinese Simplified | (none) |
    | `Chinese` | Chinese Simplified, Chinese Traditional, English | `chinese` |
-   | `Anime` | English, Chinese Simplified | `anime` |
+   | `Anime` | English | `anime` |
 
    Use Chinese Traditional first instead if the family reads traditional characters.
 3. Turn on **Tag-Based Automatic Language Profile Selection** for both series and movies, and set the default series and movie profile to `Western`. Anything tagged `chinese` or `anime` then gets the matching profile.
