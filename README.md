@@ -5,6 +5,8 @@
 <img alt="GitHub Repo stars" src="https://img.shields.io/github/stars/RandomRunt/Homelab">
 </div>
 
+### 🚀 Project Status: **IN DEVELOPMENT**
+
 # About Me
 
 My journey into working with computers and technology started with troubleshooting home networking and hosting Minecraft servers on an old pc. That led me to learning about DNS, DHCP, IP routing. Eventually, when I wanted to learn more about servers and related technologies, it led to me starting my own homelab. 
@@ -12,8 +14,6 @@ My journey into working with computers and technology started with troubleshooti
 ## Project overview
 
 This [HomeLab](https://en.wikipedia.org/wiki/Home_server) project has provided a hands on learning experience to improve my skills and gain practical knowledge through experimentation with different technologies, services and software. 
-
-### 🚀 Project Status: **IN DEVELOPMENT**
 
 ## Hardware
 
